@@ -1,12 +1,18 @@
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
-import { Link, Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation, type ShouldRevalidateFunction } from "react-router";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "~/components/ui/popover";
 import { requestUserContext } from "~/route-context.server";
 import { getCurrentMonth } from "~/server/month.server";
 import { DISCORD_INVITE_URL } from "~/utils/seo";
 import type { Route } from "./+types/layout";
+
+// Personal picks never change the monthly navigation or account details.
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+	formAction,
+	defaultShouldRevalidate,
+}) => (formAction === "/top" ? false : defaultShouldRevalidate);
 
 export async function loader({ context }: Route.LoaderArgs) {
 	const currentMonth = await getCurrentMonth();
@@ -29,8 +35,8 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 	const getLinkClassName = (path: string, isMobile = false) => {
 		const isActive = location.pathname === path;
 		return `${
-			isMobile ? "block w-full" : "w-[6.5rem] md:w-[7rem] lg:w-[8rem] min-w-max"
-		} items-center justify-center gap-2 px-2 sm:px-3 md:px-4 py-2 text-[0.8rem] md:text-sm font-medium rounded-lg transition-all duration-300 group/btn relative overflow-hidden whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 ${
+			isMobile ? "block w-full" : "w-20 lg:w-24 xl:w-32 min-w-max"
+		} items-center justify-center gap-2 px-2 lg:px-3 xl:px-4 py-2 text-[0.8rem] md:text-sm font-medium rounded-lg transition-all duration-300 group/btn relative overflow-hidden whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 ${
 			isActive
 				? "text-white shadow-sm shadow-blue-600/50 border border-blue-500/50 bg-blue-600/20 border-blue-500/60 shadow-blue-600/60 after:absolute after:inset-0 after:bg-blue-500/20"
 				: "text-white shadow-sm shadow-zinc-500/30 border border-zinc-400/30 hover:bg-zinc-500/20 hover:border-zinc-300/50 hover:shadow-zinc-400/60 after:absolute after:inset-0 after:bg-zinc-400/0 hover:after:bg-zinc-300/20 after:transition-colors"
@@ -43,12 +49,8 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 				return { path: "/nominate", label: "Nominate" };
 			case "voting":
 				return { path: "/voting", label: "Vote" };
-			case "jury":
-			case "playing":
-			case "over":
-				return null;
 			default:
-				return { path: "/", label: "GOTM" };
+				return null;
 		}
 	};
 
@@ -57,6 +59,7 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 		{ path: "/", label: "GOTM" },
 		{ path: "/history", label: "History" },
 		...(centerItem ? [centerItem] : []),
+		{ path: "/top", label: "Top 10" },
 		{ path: "/stats", label: "Stats" },
 		{ path: "/patience", label: "Patience" },
 		// Only show admin link for jury members
@@ -100,71 +103,24 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 							</div>
 
 							{/* Desktop navigation */}
-							<div className="hidden md:flex md:items-center md:justify-center w-full max-w-full mx-auto overflow-x-auto">
-								<div className="flex items-center justify-center flex-nowrap gap-2 sm:gap-3 md:gap-4 lg:gap-8 px-2">
-									<div className="flex items-center gap-2 sm:gap-3 md:gap-4">
-										{navLinks
-											.filter((link) => link.path === "/" || link.path === "/history")
-											.map((link) => (
-												<Link
-													key={link.path}
-													to={link.path}
-													prefetch="viewport"
-													aria-current={location.pathname === link.path ? "page" : undefined}
-													className={getLinkClassName(link.path)}
-													onClick={closeMobileMenu}
-												>
-													<span className="relative z-10 flex items-center justify-center gap-1 sm:gap-2 transition-transform group-hover/btn:scale-105 text-xs sm:text-sm">
-														{link.label}
-													</span>
-												</Link>
-											))}
-									</div>
-
-									{centerItem && (
-										<div className="flex items-center border-x border-zinc-800 px-2 sm:px-3 md:px-4">
-											<Link
-												to={centerItem.path}
-												prefetch="viewport"
-												aria-current={location.pathname === centerItem.path ? "page" : undefined}
-												className={getLinkClassName(centerItem.path)}
-												onClick={closeMobileMenu}
-											>
-												<span className="relative z-10 flex items-center justify-center gap-1 sm:gap-2 transition-transform group-hover/btn:scale-105 text-[0.8rem] md:text-sm">
-													{centerItem.label}
-												</span>
-											</Link>
-										</div>
-									)}
-
-									<div className="flex items-center gap-2 sm:gap-3 md:gap-4">
-										{navLinks
-											.filter(
-												(link) =>
-													link.path !== "/" &&
-													link.path !== "/history" &&
-													link.path !== centerItem?.path,
-											)
-											.map((link) => (
-												<Link
-													key={link.path}
-													to={link.path}
-													prefetch="viewport"
-													aria-current={location.pathname === link.path ? "page" : undefined}
-													className={getLinkClassName(link.path)}
-													onClick={closeMobileMenu}
-												>
-													<span className="relative z-10 flex items-center justify-center gap-1 sm:gap-2 transition-transform group-hover/btn:scale-105 text-xs sm:text-sm">
-														{link.label}
-													</span>
-												</Link>
-											))}
-									</div>
-								</div>
+							<div className="hidden md:flex items-center justify-center gap-2 lg:gap-4">
+								{navLinks.map((link) => (
+									<Link
+										key={link.path}
+										to={link.path}
+										prefetch="intent"
+										aria-current={location.pathname === link.path ? "page" : undefined}
+										className={getLinkClassName(link.path)}
+										onClick={closeMobileMenu}
+									>
+										<span className="relative z-10 text-sm transition-transform group-hover/btn:scale-105">
+											{link.label}
+										</span>
+									</Link>
+								))}
 							</div>
-
 							{pseudoHandle ? (
-								<Popover key={location.pathname}>
+								<Popover>
 									<PopoverTrigger
 										aria-label="Open profile details"
 										className="inline-flex items-center justify-center rounded-full border border-zinc-700/70 bg-zinc-800/60 p-2 text-blue-300 hover:bg-zinc-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2"
@@ -197,12 +153,6 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 											</p>
 											<p className="mt-3 text-xs uppercase tracking-wide text-zinc-400">ID</p>
 											<p className="mt-1 truncate font-mono text-xs text-zinc-200">{discordId}</p>
-											<Link
-												to="/top"
-												className="mt-4 block border-t border-zinc-700 pt-3 text-sm text-blue-300 hover:underline"
-											>
-												My top 10
-											</Link>
 										</PopoverContent>
 									)}
 								</Popover>
@@ -218,7 +168,7 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 								<Link
 									key={link.path}
 									to={link.path}
-									prefetch="viewport"
+									prefetch="intent"
 									aria-current={location.pathname === link.path ? "page" : undefined}
 									className={getLinkClassName(link.path, true)}
 									onClick={closeMobileMenu}

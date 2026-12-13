@@ -28,8 +28,11 @@ export async function changePick(discordId: string, intent: "add" | "remove", id
 	// One statement keeps concurrent tabs from claiming the same last slot.
 	const result = await db.execute({
 		sql: `INSERT INTO top_picks (discord_id, game_id, game_name, game_year, game_cover, position)
- SELECT ?, ?, ?, ?, ?, COALESCE(MAX(position), 0) + 1 FROM top_picks WHERE discord_id = ? HAVING COUNT(*) < 10
- ON CONFLICT(discord_id, game_id) DO NOTHING`,
+          SELECT ?, ?, ?, ?, ?, last_position + 1
+          FROM (SELECT COALESCE(MAX(position), 0) AS last_position, COUNT(*) AS total
+                FROM top_picks WHERE discord_id = ?)
+          WHERE total < 10
+          ON CONFLICT(discord_id, game_id) DO NOTHING`,
 		args: [discordId, id, game.gameName, game.gameYear || null, game.gameCover ?? null, discordId],
 	});
 	return result.rowsAffected

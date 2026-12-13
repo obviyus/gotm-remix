@@ -3,7 +3,7 @@ import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import { Trash2 } from "lucide-react";
 import { GameCardFrame } from "~/components/GameCard";
 import { useRef, useState, useEffect } from "react";
-import { redirect, useFetcher } from "react-router";
+import { redirect, useFetcher, type ShouldRevalidateFunction } from "react-router";
 import { requestUserContext } from "~/route-context.server";
 import { searchGames } from "~/server/igdb.server";
 import { changePick, listPicks, movePick } from "~/server/top.server";
@@ -19,6 +19,11 @@ export const meta: Route.MetaFunction = () =>
 	});
 
 export const headers: Route.HeadersFunction = () => ({ "Cache-Control": "private, no-store" });
+
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+	formData,
+	defaultShouldRevalidate,
+}) => (formData?.get("intent") === "search" ? false : defaultShouldRevalidate);
 
 export async function loader({ context }: Route.LoaderArgs) {
 	const user = context.get(requestUserContext);
