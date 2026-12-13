@@ -1,0 +1,269 @@
+import { moveItem } from "~/utils/votingOrder";
+import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
+import { Trash2 } from "lucide-react";
+import { GameCardFrame } from "~/components/GameCard";
+import { useRef, useState, useEffect } from "react";
+import { redirect, useFetcher } from "react-router";
+import { requestUserContext } from "~/route-context.server";
+import { searchGames } from "~/server/igdb.server";
+import { changePick, listPicks, movePick } from "~/server/top.server";
+import { pageMeta, SITE_NAME } from "~/utils/seo";
+import type { Route } from "./+types/top";
+
+export const meta: Route.MetaFunction = () =>
+	pageMeta({
+		title: `My top 10 | ${SITE_NAME}`,
+		description: "Choose your favourite games for the PatientGamers community poll.",
+		path: "/top",
+		noIndex: true,
+	});
+
+export const headers: Route.HeadersFunction = () => ({ "Cache-Control": "private, no-store" });
+
+export async function loader({ context }: Route.LoaderArgs) {
+	const user = context.get(requestUserContext);
+	if (!user) throw redirect("/auth/discord?returnTo=/top");
+	return { picks: await listPicks(user.discordId), isAdmin: user.isAdmin };
+}
+
+export async function action({ context, request }: Route.ActionArgs) {
+	const user = context.get(requestUserContext);
+	if (!user) throw redirect("/auth/discord?returnTo=/top");
+	const form = await request.formData();
+	const intent = form.get("intent");
+	try {
+		if (intent === "search") {
+			const query = String(form.get("query") ?? "").trim();
+			if (!query || query.length > 120)
+				return { error: "Enter a game title (up to 120 characters)." };
+			const games = await searchGames(query);
+			return {
+				games: games.map((game) => ({
+					id: game.id,
+					name: game.gameName,
+					year: game.gameYear,
+					cover: game.gameCover,
+				})),
+			};
+		}
+		if (intent === "move") {
+			const expected = form.getAll("order").map(Number);
+			return {
+				error: await movePick(
+					user.discordId,
+					expected,
+					Number(form.get("from") ?? -1),
+					Number(form.get("to") ?? -1),
+				),
+			};
+		}
+		const id = Number(form.get("id"));
+		if ((intent !== "add" && intent !== "remove") || !Number.isSafeInteger(id) || id < 1)
+			return { error: "Choose a game from the list." };
+		return { error: await changePick(user.discordId, intent, id) };
+	} catch (error) {
+		console.error("Top picks request failed", error);
+		return {
+			error:
+				intent === "search"
+					? "Search failed. Try again."
+					: "Couldn’t confirm the change. Check your list and try again.",
+		};
+	}
+}
+
+export default function Top({ loaderData: { picks, isAdmin } }: Route.ComponentProps) {
+	const input = useRef<HTMLInputElement>(null);
+	const panel = useRef<HTMLDivElement>(null);
+	const [open, setOpen] = useState(false);
+	useEffect(() => {
+		if (!open) return;
+		function escape(event: KeyboardEvent) {
+			if (event.key === "Escape") {
+				event.preventDefault();
+				setOpen(false);
+				input.current?.focus();
+			}
+		}
+		document.addEventListener("keydown", escape);
+		function closeOutside(event: Event) {
+			if (event.target instanceof Node && !panel.current?.contains(event.target)) setOpen(false);
+		}
+		document.addEventListener("pointerdown", closeOutside);
+		document.addEventListener("focusin", closeOutside);
+		return () => {
+			document.removeEventListener("keydown", escape);
+			document.removeEventListener("pointerdown", closeOutside);
+			document.removeEventListener("focusin", closeOutside);
+		};
+	}, [open]);
+	const search = useFetcher<typeof action>();
+	const save = useFetcher<typeof action>();
+	const saving = save.state !== "idle";
+	const pending = save.formData;
+	const ordered =
+		pending?.get("intent") === "move" &&
+		pending.getAll("order").every((id, i) => String(picks[i]?.id) === id)
+			? moveItem(picks, Number(pending.get("from")), Number(pending.get("to")))
+			: picks;
+	function move(from: number, to: number) {
+		if (saving || from === to) return;
+		const form = new FormData();
+		form.set("intent", "move");
+		form.set("from", String(from));
+		form.set("to", String(to));
+		for (const pick of picks) form.append("order", String(pick.id));
+		void save.submit(form, { method: "post" });
+	}
+	const full = picks.length >= 10;
+	const results = search.data?.games;
+	function change(intent: "add" | "remove", id: number) {
+		void save.submit({ intent, id: String(id) }, { method: "post" });
+	}
+	return (
+		<section className="mx-auto max-w-xl py-8">
+			<header className="flex items-center justify-between gap-3">
+				<h1 className="sr-only text-3xl font-bold tracking-tight md:not-sr-only">My top 10</h1>
+				{isAdmin && (
+					<a href="/admin/top.csv" download className="text-sm text-blue-300 hover:underline">
+						Export all picks (CSV)
+					</a>
+				)}
+			</header>
+			<p className="mt-2 text-zinc-300">
+				Drag games to rearrange your top 10. Each game gets one vote.
+			</p>
+			<p className="mt-1 text-sm text-zinc-400">
+				Picks and order save automatically. Only you can see your list. Admins can export picks
+				without Discord IDs.
+			</p>
+			<div role="status" className="my-5 text-sm font-medium text-blue-300">
+				{saving ? "Saving…" : `${picks.length} of 10 saved`}
+				{full && !saving && " · Remove a game to make room."}
+			</div>
+			{!saving && save.data?.error && (
+				<p role="alert" className="mb-3 text-red-300">
+					{save.data.error}
+				</p>
+			)}
+			<div className="relative" ref={panel}>
+				<search.Form onSubmit={() => setOpen(true)} method="post" className="flex gap-2">
+					<input type="hidden" name="intent" value="search" />
+					<input
+						ref={input}
+						onChange={() => setOpen(false)}
+						type="search"
+						name="query"
+						required
+						maxLength={120}
+						aria-label="Game title"
+						placeholder="Search IGDB for a game"
+						className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 focus:outline-blue-400"
+					/>
+					<button
+						type="submit"
+						aria-expanded={open && search.state === "idle"}
+						disabled={search.state !== "idle"}
+						className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500"
+					>
+						{search.state !== "idle" ? "Searching…" : "Search"}
+					</button>
+				</search.Form>
+				{open && search.state === "idle" && search.data && (
+					<div className="absolute inset-x-0 top-full z-30 mt-2 max-h-[min(16rem,45dvh)] overflow-y-auto overscroll-contain rounded-lg border border-zinc-600 bg-zinc-800 shadow-xl shadow-black/50">
+						{search.data.error && (
+							<p role="alert" className="p-3 text-red-300">
+								{search.data.error}
+							</p>
+						)}
+						{results && (
+							<div>
+								{!results.length && (
+									<p role="status" className="p-3">
+										No matches. Try another title.
+									</p>
+								)}
+								{results.map((game) => {
+									const picked = picks.some((pick) => pick.id === game.id);
+									return (
+										<button
+											key={game.id}
+											type="button"
+											disabled={picked || full || saving}
+											onClick={() => {
+												setOpen(false);
+												change("add", game.id);
+												input.current?.select();
+											}}
+											className="flex w-full items-center gap-3 border-b border-zinc-700 p-2 text-left enabled:hover:bg-zinc-700 disabled:opacity-60"
+										>
+											{game.cover && (
+												<img alt="" className="h-12 w-9 rounded object-cover" src={game.cover} />
+											)}
+											<span className="flex-1">
+												{game.name} <span className="text-sm text-zinc-400">{game.year}</span>
+											</span>
+											<span className="px-2 text-sm text-blue-300">{picked ? "Added" : "Add"}</span>
+										</button>
+									);
+								})}
+							</div>
+						)}
+					</div>
+				)}
+			</div>
+			<DragDropContext
+				onDragEnd={({ source, destination }) => {
+					if (destination) move(source.index, destination.index);
+				}}
+			>
+				<Droppable droppableId="top">
+					{(drop) => (
+						<div
+							aria-label="Saved picks"
+							role="region"
+							ref={drop.innerRef}
+							{...drop.droppableProps}
+							className="mt-6 space-y-4"
+						>
+							{!ordered.length && (
+								<p className="rounded-xl border border-dashed border-zinc-700 p-8 text-center text-sm text-zinc-400">
+									Search for a game to add your first pick.
+								</p>
+							)}
+							{ordered.map((game, index) => (
+								<Draggable
+									key={game.id}
+									draggableId={String(game.id)}
+									index={index}
+									isDragDisabled={saving || ordered.length < 2}
+								>
+									{(drag) => (
+										<GameCardFrame
+											game={game}
+											innerRef={drag.innerRef}
+											draggableProps={drag.draggableProps}
+											dragHandleProps={drag.dragHandleProps ?? undefined}
+										>
+											<button
+												type="button"
+												disabled={saving}
+												aria-label={`Remove ${game.gameName}`}
+												onClick={() => change("remove", game.id)}
+												className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-400/20 px-4 py-2 text-sm font-medium text-red-500 shadow-sm shadow-red-500/20 transition-colors hover:border-red-400/30 hover:bg-red-500/10 disabled:opacity-50"
+											>
+												<Trash2 className="size-4" />
+												Remove
+											</button>
+										</GameCardFrame>
+									)}
+								</Draggable>
+							))}
+							{drop.placeholder}
+						</div>
+					)}
+				</Droppable>
+			</DragDropContext>
+		</section>
+	);
+}

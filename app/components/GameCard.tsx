@@ -9,14 +9,6 @@ import type { Nomination } from "~/types";
 import { GameCardActions } from "./GameCardActions";
 import { GameCardImage } from "./GameCardImage";
 
-const extractGameYear = (nomination: Nomination) => {
-	if (nomination.gameYear) {
-		return nomination.gameYear;
-	}
-
-	return null;
-};
-
 interface GameCardProps {
 	game: Nomination;
 	variant?: "default" | "nomination" | "search";
@@ -95,8 +87,56 @@ export default function GameCard({
 	isWinner = false,
 	isJurySelected = false,
 }: GameCardProps) {
+	return (
+		<GameCardFrame
+			game={game}
+			draggableProps={draggableProps}
+			dragHandleProps={dragHandleProps}
+			innerRef={innerRef}
+			isWinner={isWinner}
+			isJurySelected={isJurySelected}
+		>
+			<GameCardActions
+				game={game}
+				variant={variant}
+				onRank={onRank}
+				onUnrank={onUnrank}
+				isRanked={isRanked}
+				onViewPitches={onViewPitches}
+				pitchCount={pitchCount}
+				showVotingButtons={showVotingButtons}
+				showPitchesButton={showPitchesButton}
+				onNominate={onNominate}
+				alreadyNominated={alreadyNominated}
+				isCurrentUserNomination={isCurrentUserNomination}
+				buttonText={buttonText}
+				buttonDisabled={buttonDisabled}
+				isPreviousWinner={isPreviousWinner}
+				onEdit={onEdit}
+				onDelete={onDelete}
+			/>
+		</GameCardFrame>
+	);
+}
+
+type GameCardFrameProps = Pick<
+	GameCardProps,
+	"draggableProps" | "dragHandleProps" | "innerRef" | "isWinner" | "isJurySelected"
+> & {
+	game: Pick<Nomination, "gameName" | "gameYear" | "gameCover" | "summary">;
+	children: React.ReactNode;
+};
+export function GameCardFrame({
+	game,
+	draggableProps,
+	dragHandleProps,
+	innerRef,
+	isWinner,
+	isJurySelected,
+	children,
+}: GameCardFrameProps) {
 	const coverUrl = game.gameCover?.replace("t_thumb", "t_cover_big");
-	const year = extractGameYear(game);
+	const year = game.gameYear;
 
 	// Determine status for highlighting and badges
 	// Winner takes precedence over jury selected
@@ -120,25 +160,7 @@ export default function GameCard({
 					{game.summary && <p className="text-base text-zinc-400 line-clamp-3">{game.summary}</p>}
 				</div>
 
-				<GameCardActions
-					game={game}
-					variant={variant}
-					onRank={onRank}
-					onUnrank={onUnrank}
-					isRanked={isRanked}
-					onViewPitches={onViewPitches}
-					pitchCount={pitchCount}
-					showVotingButtons={showVotingButtons}
-					showPitchesButton={showPitchesButton}
-					onNominate={onNominate}
-					alreadyNominated={alreadyNominated}
-					isCurrentUserNomination={isCurrentUserNomination}
-					buttonText={buttonText}
-					buttonDisabled={buttonDisabled}
-					isPreviousWinner={isPreviousWinner}
-					onEdit={onEdit}
-					onDelete={onDelete}
-				/>
+				{children}
 			</div>
 		</div>
 	);

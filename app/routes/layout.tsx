@@ -63,7 +63,10 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 		...(isAdmin ? [{ path: "/admin", label: "Admin" }] : []),
 	];
 
-	const activeTab = navLinks.find((link) => link.path === location.pathname)?.label || "GOTM";
+	const activeTab =
+		location.pathname === "/top"
+			? "My top 10"
+			: navLinks.find((link) => link.path === location.pathname)?.label || "GOTM";
 	const closeMobileMenu = () => {
 		setIsMobileMenuOpen(false);
 	};
@@ -161,7 +164,7 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 							</div>
 
 							{pseudoHandle ? (
-								<Popover>
+								<Popover key={location.pathname}>
 									<PopoverTrigger
 										aria-label="Open profile details"
 										className="inline-flex items-center justify-center rounded-full border border-zinc-700/70 bg-zinc-800/60 p-2 text-blue-300 hover:bg-zinc-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2"
@@ -194,6 +197,12 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 											</p>
 											<p className="mt-3 text-xs uppercase tracking-wide text-zinc-400">ID</p>
 											<p className="mt-1 truncate font-mono text-xs text-zinc-200">{discordId}</p>
+											<Link
+												to="/top"
+												className="mt-4 block border-t border-zinc-700 pt-3 text-sm text-blue-300 hover:underline"
+											>
+												My top 10
+											</Link>
 										</PopoverContent>
 									)}
 								</Popover>

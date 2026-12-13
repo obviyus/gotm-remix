@@ -6,7 +6,11 @@ import type { Route } from "./+types/auth.discord";
 export async function loader({ request }: Route.LoaderArgs) {
 	const session = await getSession(request.headers.get("Cookie"));
 	const state = crypto.randomUUID();
-	session.set("discordOAuthState", { value: state, expiresAt: Date.now() + 10 * 60 * 1000 });
+	session.set("discordOAuthState", {
+		value: state,
+		expiresAt: Date.now() + 10 * 60 * 1000,
+		returnTo: new URL(request.url).searchParams.get("returnTo") === "/top" ? "/top" : undefined,
+	});
 	const params = new URLSearchParams({
 		client_id: getEnv("DISCORD_CLIENT_ID"),
 		redirect_uri: getEnv("DISCORD_REDIRECT_URI"),

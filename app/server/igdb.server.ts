@@ -76,7 +76,7 @@ async function getIGDBToken() {
 	}
 }
 
-export async function searchGames(query: string): Promise<Nomination[]> {
+async function fetchGames(filter: string) {
 	const clientId = getEnv("TWITCH_CLIENT_ID");
 	const token = await getIGDBToken();
 
@@ -87,9 +87,8 @@ export async function searchGames(query: string): Promise<Nomination[]> {
 			Authorization: `Bearer ${token}`,
 			"Content-Type": "application/json",
 		},
-		body: `search "${query}";
-			  fields name, cover.url, first_release_date, summary, url;
-			  where version_parent = null;
+		body: `fields name, cover.url, first_release_date, summary, url;
+			  ${filter}
 			  limit 100;`,
 	});
 
@@ -111,26 +110,37 @@ export async function searchGames(query: string): Promise<Nomination[]> {
 		throw new Error("IGDB API returned invalid response format");
 	}
 
-	// Sort games by name similarity to the search query and return top 10
+	return games.map((game) => ({
+		id: game.id,
+		short: false,
+		jurySelected: false,
+		monthId: 0,
+		discordId: "",
+		pitches: [],
+		gamePlatformIds: "",
+		gameId: String(game.id),
+		gameName: game.name,
+		gameCover: game.cover ? game.cover.url.replace("t_thumb", "t_cover_big") : undefined,
+		gameYear: game.first_release_date
+			? new Date(game.first_release_date * 1000).getFullYear().toString()
+			: "",
+		summary: game.summary,
+		gameUrl: game.url,
+	}));
+}
+
+export async function searchGames(query: string): Promise<Nomination[]> {
+	const games = await fetchGames(`search ${JSON.stringify(query)}; where version_parent = null;`);
 	const q = query.toLowerCase();
 	return games
 		.sort(
-			(a, b) => nameSimilarity(q, b.name.toLowerCase()) - nameSimilarity(q, a.name.toLowerCase()),
+			(a, b) =>
+				nameSimilarity(q, b.gameName.toLowerCase()) - nameSimilarity(q, a.gameName.toLowerCase()),
 		)
-		.slice(0, 10)
-		.map((game) => ({
-			id: game.id,
-			short: false,
-			jurySelected: false,
-			monthId: 0,
-			discordId: "",
-			pitches: [],
-			gamePlatformIds: "",
-			gameId: game.id,
-			gameName: game.name,
-			gameCover: game.cover ? game.cover.url.replace("t_thumb", "t_cover_big") : undefined,
-			gameYear: new Date(game.first_release_date * 1000).getFullYear().toString(),
-			summary: game.summary,
-			gameUrl: game.url,
-		}));
+		.slice(0, 10);
+}
+
+export async function getGameById(id: number) {
+	const games = await fetchGames(`where id = ${id} & version_parent = null;`);
+	return games.find((game) => game.id === id);
 }

@@ -4,7 +4,7 @@ import { getEnv } from "~/env.server";
 type SessionData = {
 	discordId: string;
 	discordAvatarUrl: string;
-	discordOAuthState: { value: string; expiresAt: number };
+	discordOAuthState: { value: string; expiresAt: number; returnTo?: "/top" };
 };
 
 type SessionFlashData = {

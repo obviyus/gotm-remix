@@ -1,0 +1,73 @@
+import { moveItem } from "~/utils/votingOrder";
+import { db } from "~/server/database.server";
+import { getGameById } from "~/server/igdb.server";
+
+export async function listPicks(discordId: string) {
+	const { rows } = await db.execute({
+		sql: `SELECT game_id, game_name, game_year, game_cover FROM top_picks WHERE discord_id = ? ORDER BY position, game_id`,
+		args: [discordId],
+	});
+	return rows.map((row) => ({
+		id: Number(row.game_id),
+		gameName: String(row.game_name),
+		gameYear: String(row.game_year ?? ""),
+		gameCover: String(row.game_cover ?? ""),
+	}));
+}
+
+export async function changePick(discordId: string, intent: "add" | "remove", id: number) {
+	if (intent === "remove") {
+		await db.execute({
+			sql: "DELETE FROM top_picks WHERE discord_id = ? AND game_id = ?",
+			args: [discordId, id],
+		});
+		return null;
+	}
+	const game = await getGameById(id);
+	if (!game) return "Game no longer available. Try searching again.";
+	// One statement keeps concurrent tabs from claiming the same last slot.
+	const result = await db.execute({
+		sql: `INSERT INTO top_picks (discord_id, game_id, game_name, game_year, game_cover, position)
+ SELECT ?, ?, ?, ?, ?, COALESCE(MAX(position), 0) + 1 FROM top_picks WHERE discord_id = ? HAVING COUNT(*) < 10
+ ON CONFLICT(discord_id, game_id) DO NOTHING`,
+		args: [discordId, id, game.gameName, game.gameYear || null, game.gameCover ?? null, discordId],
+	});
+	return result.rowsAffected
+		? null
+		: "That game is already saved or your list is full. Check your picks below.";
+}
+
+export async function movePick(discordId: string, expected: number[], from: number, to: number) {
+	if (
+		![from, to].every(
+			(index) => Number.isInteger(index) && index >= 0 && index < expected.length,
+		) ||
+		expected.length > 10
+	)
+		return "Choose a valid position.";
+	const transaction = await db.transaction("write");
+	try {
+		const { rows } = await transaction.execute({
+			sql: `SELECT game_id FROM top_picks WHERE discord_id = ? ORDER BY position, game_id`,
+			args: [discordId],
+		});
+		if (
+			rows.length !== expected.length ||
+			rows.some((row, i) => Number(row.game_id) !== expected[i])
+		) {
+			await transaction.rollback();
+			return "Your list changed elsewhere. Check the updated order and try again.";
+		}
+		const ids = moveItem(expected, from, to);
+		await transaction.batch(
+			ids.map((id, index) => ({
+				sql: `UPDATE top_picks SET position = ? WHERE discord_id = ? AND game_id = ?`,
+				args: [index + 1, discordId, id],
+			})),
+		);
+		await transaction.commit();
+		return null;
+	} finally {
+		transaction.close();
+	}
+}

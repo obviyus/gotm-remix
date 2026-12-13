@@ -66,3 +66,10 @@ export function resolveVotedStatus(
 
 	return true;
 }
+
+export function moveItem<T>(order: readonly T[], from: number, to: number): T[] {
+	const items = [...order];
+	const [item] = items.splice(from, 1);
+	items.splice(to, 0, item);
+	return items;
+}

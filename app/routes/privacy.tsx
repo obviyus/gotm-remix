@@ -5,7 +5,8 @@ import type { Route } from "./+types/privacy";
 export const meta: Route.MetaFunction = () =>
 	pageMeta({
 		title: `Privacy | ${SITE_NAME}`,
-		description: "This site stores your Discord account ID, and only if you nominate or vote.",
+		description:
+			"This site stores your Discord account ID, when you nominate, vote or save favourites.",
 		path: "/privacy",
 	});
 
@@ -18,25 +19,13 @@ export default function Privacy() {
 				</header>
 
 				<p>
-					This website gets the following information from your Discord account when you
-					authenticate:
+					We use your Discord account ID to keep monthly nominations and votes separate by account.
 				</p>
-
-				<ul className="list-disc ml-6 mt-2">
-					<li>Account ID</li>
-				</ul>
-
 				<p className="mt-4">
-					All of these are publicly visible to anyone in every server you joined.
+					Your top 10 is saved with your Discord ID until you remove the games. Other players cannot
+					see your list. Admins can export the current picks for community polls, grouped by ballot
+					number without Discord IDs. Later edits do not change earlier exports.
 				</p>
-
-				<p className="mt-4">
-					The only data that is used and saved on this site, is the account id and ONLY if you
-					nominate or vote for a game. The sole purpose of this is to prevent multiple nominations
-					and votings by the same user in one month.
-				</p>
-
-				<p className="mt-4">No other data is made use of in any way.</p>
 			</article>
 		</div>
 	);
