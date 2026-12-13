@@ -23,8 +23,8 @@ export default function Privacy() {
 				</p>
 				<p className="mt-4">
 					Your top 10 is saved with your Discord ID until you remove the games. Other players cannot
-					see your list. Admins can export the current picks for community polls, grouped by ballot
-					number without Discord IDs. Later edits do not change earlier exports.
+					see your list. Admins can export picks and personal ranks for community polls, grouped by
+					ballot number without Discord IDs. Later edits do not change earlier exports.
 				</p>
 			</article>
 		</div>
