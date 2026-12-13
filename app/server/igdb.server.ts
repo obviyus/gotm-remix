@@ -132,7 +132,27 @@ async function fetchGames(filter: string) {
 // Only cache server-provided metadata. A delayed pick or another instance can still fetch by ID.
 const recentGames = new Map<number, { game: Nomination; expires: number }>();
 
+// Cache the promise so simultaneous searches share the same IGDB request. Never retain failures.
+const searches = new Map<string, { result: Promise<Nomination[]>; expires: number }>();
 export async function searchGames(query: string): Promise<Nomination[]> {
+	const normalized = query.trim().replace(/\s+/g, " ");
+	const key = normalized.toLowerCase();
+	const cached = searches.get(key);
+	if (cached && cached.expires > Date.now()) return cached.result;
+	const result = searchUncached(normalized);
+	searches.set(key, { result, expires: Date.now() + 5 * 60_000 });
+	if (searches.size > 100) {
+		const oldest = searches.keys().next();
+		if (!oldest.done) searches.delete(oldest.value);
+	}
+	try {
+		return await result;
+	} catch (error) {
+		if (searches.get(key)?.result === result) searches.delete(key);
+		throw error;
+	}
+}
+async function searchUncached(query: string): Promise<Nomination[]> {
 	const games = await fetchGames(`search ${JSON.stringify(query)}; where version_parent = null;`);
 	const q = query.toLowerCase();
 	const matches = games

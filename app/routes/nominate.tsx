@@ -15,7 +15,7 @@ import {
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
-import { authenticatedUserContext, requireAuthenticatedUser } from "~/route-context.server";
+import { authenticatedUserContext, requireAuthenticatedUser, timed } from "~/route-context.server";
 import { db } from "~/server/database.server";
 import { searchGames } from "~/server/igdb.server";
 import { getCurrentMonth } from "~/server/month.server";
@@ -224,7 +224,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		if (typeof query !== "string" || !query.trim()) {
 			return Response.json({ games: [] });
 		}
-		const games = await searchGames(query);
+		const games = await timed(context, "igdb", () => searchGames(query));
 		return Response.json({ games });
 	}
 

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, Outlet, useLocation, type ShouldRevalidateFunction } from "react-router";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "~/components/ui/popover";
-import { requestUserContext } from "~/route-context.server";
+import { requestUserContext, timed } from "~/route-context.server";
 import { getCurrentMonth } from "~/server/month.server";
 import { DISCORD_INVITE_URL } from "~/utils/seo";
 import type { Route } from "./+types/layout";
@@ -15,7 +15,7 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 }) => (formAction === "/top" ? false : defaultShouldRevalidate);
 
 export async function loader({ context }: Route.LoaderArgs) {
-	const currentMonth = await getCurrentMonth();
+	const currentMonth = await timed(context, "month", getCurrentMonth);
 	const user = context.get(requestUserContext);
 
 	return Response.json({
