@@ -164,6 +164,10 @@ assert.equal(
 	0,
 );
 
+// A bookmarked voting URL has no ballot while games are being played.
+await db.execute("UPDATE months SET status_id=4 WHERE id=42");
+assert.equal(await loadBallot(args(new Request("http://localhost/voting"))), null);
+
 // Exercise the category change, result query, and returning voter's ballot together.
 await db.executeMultiple(`
 UPDATE months SET status_id=3 WHERE id=42;
@@ -177,7 +181,7 @@ const infoLog = spyOn(console, "log").mockImplementation(() => {});
 assert.equal(getWinnerName(await calculateVotingResults(42, false)), "B");
 infoLog.mockRestore();
 const loadedBallot = await loadBallot(args(new Request("http://localhost/voting")));
-assert(!(loadedBallot instanceof Response));
+assert(loadedBallot);
 assert.deepEqual(buildOrderFromRankings(loadedBallot.longNominations, loadedBallot.longRankings), [
 	"11",
 	"divider",
@@ -294,7 +298,7 @@ try {
 	const firstBallot = await loadBallot(args(new Request("http://localhost/voting")));
 	random.mockReturnValue(0.999);
 	const nextBallot = await loadBallot(args(new Request("http://localhost/voting")));
-	assert(!(firstBallot instanceof Response) && !(nextBallot instanceof Response));
+	assert(firstBallot && nextBallot);
 	assert.notDeepEqual(firstBallot.longNominations, nextBallot.longNominations);
 	assert.deepEqual(firstBallot.longRankings, nextBallot.longRankings);
 	assert.deepEqual(buildOrderFromRankings(firstBallot.longNominations, firstBallot.longRankings), [
