@@ -1,7 +1,7 @@
 import { DragDropContext, Draggable, Droppable, type DropResult } from "@hello-pangea/dnd";
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useFetcher } from "react-router";
+import { Link, useFetcher } from "react-router";
 import GameCard from "~/components/GameCard";
 import PitchesModal from "~/components/PitchesModal";
 import TwoColumnLayout, { Column } from "~/components/TwoColumnLayout";
@@ -39,7 +39,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 	const monthId = monthRow.status === "voting" ? monthRow.id : undefined;
 
 	if (!monthId) {
-		return Response.json({ monthId: undefined, labels: categoryLabelsFromMonth(monthRow) });
+		return null;
 	}
 
 	const [shortVoteResult, longVoteResult, shortNomIds, longNomIds] = await Promise.all([
@@ -266,10 +266,20 @@ function VotingGamesList({
 }
 
 export default function Voting({ loaderData }: Route.ComponentProps) {
+	if (!loaderData) {
+		return (
+			<div className="mx-auto max-w-2xl px-4 py-16 text-center sm:py-24">
+				<h1 className="mb-4 text-3xl font-bold text-zinc-200">Voting is closed</h1>
+				<Link to="/" className="text-blue-400 hover:underline">
+					Back to home
+				</Link>
+			</div>
+		);
+	}
 	return <Ballot key={loaderData.monthId} loaderData={loaderData} />;
 }
 
-function Ballot({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
+function Ballot({ loaderData }: { loaderData: NonNullable<Route.ComponentProps["loaderData"]> }) {
 	const {
 		userId,
 		shortNominations,
