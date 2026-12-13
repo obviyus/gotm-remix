@@ -1,11 +1,22 @@
 import React from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
-import { loadRequestUser } from "~/route-context.server";
+import { loadRequestUser, serverTimings } from "~/route-context.server";
 import { DISCORD_INVITE_URL, SITE_NAME, SITE_URL, absoluteUrl, pageMeta } from "~/utils/seo";
 import type { Route } from "./+types/root";
 import "./tailwind.css";
 
-export const middleware: Route.MiddlewareFunction[] = [loadRequestUser];
+export const middleware: Route.MiddlewareFunction[] = [
+	async ({ context }, next) => {
+		const start = performance.now();
+		const timings: string[] = [];
+		context.set(serverTimings, timings);
+		const response = await next();
+		timings.push(`app;dur=${(performance.now() - start).toFixed(1)}`);
+		response.headers.append("Server-Timing", timings.join(", "));
+		return response;
+	},
+	loadRequestUser,
+];
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", href: "/favicon.ico", sizes: "any" },

@@ -10,6 +10,20 @@ export type RequestUser = {
 	isAdmin: boolean;
 };
 
+export const serverTimings = createContext<string[] | null>(null);
+export async function timed<T>(
+	context: Pick<RouterContextProvider, "get">,
+	name: "month" | "igdb",
+	run: () => Promise<T>,
+) {
+	const start = performance.now();
+	try {
+		return await run();
+	} finally {
+		context.get(serverTimings)?.push(`${name};dur=${(performance.now() - start).toFixed(1)}`);
+	}
+}
+
 export const requestUserContext = createContext<RequestUser | null>(null);
 export const authenticatedUserContext = createContext<RequestUser>();
 

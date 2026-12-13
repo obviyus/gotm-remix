@@ -4,7 +4,7 @@ import { Trash2 } from "lucide-react";
 import { GameCardFrame } from "~/components/GameCard";
 import { useRef, useState, useEffect } from "react";
 import { redirect, useFetcher, type ShouldRevalidateFunction } from "react-router";
-import { requestUserContext } from "~/route-context.server";
+import { requestUserContext, timed } from "~/route-context.server";
 import { searchGames } from "~/server/igdb.server";
 import { changePick, listPicks, movePick } from "~/server/top.server";
 import { pageMeta, SITE_NAME } from "~/utils/seo";
@@ -22,8 +22,13 @@ export const headers: Route.HeadersFunction = () => ({ "Cache-Control": "private
 
 export const shouldRevalidate: ShouldRevalidateFunction = ({
 	formData,
+	actionResult,
 	defaultShouldRevalidate,
-}) => (formData?.get("intent") === "search" ? false : defaultShouldRevalidate);
+}) => {
+	// Searches do not change picks. Saves return the authoritative list in the same response.
+	if (formData?.get("intent") === "search" || Array.isArray(actionResult?.picks)) return false;
+	return defaultShouldRevalidate;
+};
 
 export async function loader({ context }: Route.LoaderArgs) {
 	const user = context.get(requestUserContext);
@@ -41,7 +46,7 @@ export async function action({ context, request }: Route.ActionArgs) {
 			const query = String(form.get("query") ?? "").trim();
 			if (!query || query.length > 120)
 				return { error: "Enter a game title (up to 120 characters)." };
-			const games = await searchGames(query);
+			const games = await timed(context, "igdb", () => searchGames(query));
 			return {
 				games: games.map((game) => ({
 					id: game.id,
@@ -51,21 +56,21 @@ export async function action({ context, request }: Route.ActionArgs) {
 				})),
 			};
 		}
+		let error: string | null;
 		if (intent === "move") {
-			const expected = form.getAll("order").map(Number);
-			return {
-				error: await movePick(
-					user.discordId,
-					expected,
-					Number(form.get("from") ?? -1),
-					Number(form.get("to") ?? -1),
-				),
-			};
+			error = await movePick(
+				user.discordId,
+				form.getAll("order").map(Number),
+				Number(form.get("from") ?? -1),
+				Number(form.get("to") ?? -1),
+			);
+		} else {
+			const id = Number(form.get("id"));
+			if ((intent !== "add" && intent !== "remove") || !Number.isSafeInteger(id) || id < 1)
+				return { error: "Choose a game from the list." };
+			error = await changePick(user.discordId, intent, id);
 		}
-		const id = Number(form.get("id"));
-		if ((intent !== "add" && intent !== "remove") || !Number.isSafeInteger(id) || id < 1)
-			return { error: "Choose a game from the list." };
-		return { error: await changePick(user.discordId, intent, id) };
+		return { error, picks: await listPicks(user.discordId) };
 	} catch (error) {
 		console.error("Top picks request failed", error);
 		return {
@@ -77,7 +82,9 @@ export async function action({ context, request }: Route.ActionArgs) {
 	}
 }
 
-export default function Top({ loaderData: { picks, isAdmin } }: Route.ComponentProps) {
+export default function Top({
+	loaderData: { picks: initialPicks, isAdmin },
+}: Route.ComponentProps) {
 	const input = useRef<HTMLInputElement>(null);
 	const panel = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false);
@@ -104,6 +111,15 @@ export default function Top({ loaderData: { picks, isAdmin } }: Route.ComponentP
 	}, [open]);
 	const search = useFetcher<typeof action>();
 	const save = useFetcher<typeof action>();
+	// A fresh loader response (including clicking the current tab) supersedes a prior save.
+	const previousLoad = useRef(initialPicks);
+	useEffect(() => {
+		if (previousLoad.current !== initialPicks) {
+			previousLoad.current = initialPicks;
+			if (save.data?.picks) save.reset();
+		}
+	}, [initialPicks, save]);
+	const picks = save.data?.picks ?? initialPicks;
 	const saving = save.state !== "idle";
 	const pending = save.formData;
 	const ordered =
