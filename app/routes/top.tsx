@@ -151,13 +151,6 @@ export default function Top({
 					</a>
 				)}
 			</header>
-			<p className="mt-2 text-zinc-300">
-				Drag games to rearrange your top 10. Each game gets one vote.
-			</p>
-			<p className="mt-1 text-sm text-zinc-400">
-				Picks and order save automatically. Only you can see your list. Admins can export picks
-				without Discord IDs.
-			</p>
 			<div role="status" className="my-5 text-sm font-medium text-blue-300">
 				{saving ? "Saving…" : `${picks.length} of 10 saved`}
 				{full && !saving && " · Remove a game to make room."}
