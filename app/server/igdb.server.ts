@@ -129,18 +129,33 @@ async function fetchGames(filter: string) {
 	}));
 }
 
+// Only cache server-provided metadata. A delayed pick or another instance can still fetch by ID.
+const recentGames = new Map<number, { game: Nomination; expires: number }>();
+
 export async function searchGames(query: string): Promise<Nomination[]> {
 	const games = await fetchGames(`search ${JSON.stringify(query)}; where version_parent = null;`);
 	const q = query.toLowerCase();
-	return games
+	const matches = games
 		.sort(
 			(a, b) =>
 				nameSimilarity(q, b.gameName.toLowerCase()) - nameSimilarity(q, a.gameName.toLowerCase()),
 		)
 		.slice(0, 10);
+	for (const game of matches) {
+		recentGames.delete(game.id);
+		recentGames.set(game.id, { game, expires: Date.now() + 5 * 60_000 });
+	}
+	while (recentGames.size > 500) {
+		const oldest = recentGames.keys().next();
+		if (oldest.done) break;
+		recentGames.delete(oldest.value);
+	}
+	return matches;
 }
 
 export async function getGameById(id: number) {
+	const cached = recentGames.get(id);
+	if (cached && cached.expires > Date.now()) return cached.game;
 	const games = await fetchGames(`where id = ${id} & version_parent = null;`);
 	return games.find((game) => game.id === id);
 }
