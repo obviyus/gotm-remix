@@ -12,7 +12,7 @@ import { getNominationsByIds } from "~/server/nomination.server";
 import type { Nomination } from "~/types";
 import { categoryGameTitle, categoryLabelsFromMonth } from "~/utils/categoryLabels";
 import { findNominationById } from "~/utils/nominations";
-import { buildOrderFromRankings, resolveVotedStatus } from "~/utils/votingOrder";
+import { buildOrderFromRankings, moveItem, resolveVotedStatus } from "~/utils/votingOrder";
 import { SITE_NAME, pageMeta } from "~/utils/seo";
 import { shuffle } from "~/utils/shuffle.server";
 import type { Route } from "./+types/voting";
@@ -351,10 +351,7 @@ function Ballot({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
 
 		const isShort = result.source.droppableId === "short";
 		const shortKey = isShort ? 1 : 0;
-		const items = Array.from(currentOrder[shortKey]);
-
-		const [reorderedItem] = items.splice(result.source.index, 1);
-		items.splice(result.destination.index, 0, reorderedItem);
+		const items = moveItem(currentOrder[shortKey], result.source.index, result.destination.index);
 
 		setCurrentOrder((prevOrder) => ({ ...prevOrder, [shortKey]: items }));
 

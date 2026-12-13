@@ -10,6 +10,7 @@ export default [
 		route("privacy", "./routes/privacy.tsx"),
 		route("voting", "./routes/voting.tsx"),
 		route("nominate", "./routes/nominate.tsx"),
+		route("top", "./routes/top.tsx"),
 		route("jury", "./routes/jury.tsx"),
 
 		// History routes
@@ -44,6 +45,8 @@ export default [
 			route("callback", "./routes/auth.discord.callback.tsx"),
 		]),
 	]),
+
+	route("admin/top.csv", "./routes/top-export.ts"),
 
 	// API routes
 	...prefix("api", [route("votes", "./routes/api.votes.ts")]),

@@ -83,7 +83,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
 		const redirectPath =
 			status === "nominating" ? "/nominate" : status === "voting" ? "/voting" : "/"; // Default to home page for all other statuses
 
-		return redirect(redirectPath, {
+		return redirect(expectedState.returnTo ?? redirectPath, {
 			headers: {
 				"Set-Cookie": await commitSession(session),
 			},

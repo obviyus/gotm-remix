@@ -5,6 +5,15 @@ export const db = createClient(getDatabaseConfig());
 
 await db.batch(
 	[
+		`CREATE TABLE IF NOT EXISTS top_picks (
+		  discord_id TEXT NOT NULL,
+		  game_id INTEGER NOT NULL,
+		  game_name TEXT NOT NULL,
+		  game_year TEXT,
+		  game_cover TEXT,
+		  position INTEGER NOT NULL,
+		  PRIMARY KEY (discord_id, game_id)
+		)`,
 		`CREATE TABLE IF NOT EXISTS igdb_releases (
 		  id INTEGER PRIMARY KEY AUTOINCREMENT,
 		  release_date TEXT NOT NULL,

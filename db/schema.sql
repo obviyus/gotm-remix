@@ -99,6 +99,16 @@ CREATE TABLE IF NOT EXISTS themes (
   FOREIGN KEY (theme_category_id) REFERENCES theme_categories (id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS top_picks (
+  discord_id TEXT NOT NULL,
+  game_id INTEGER NOT NULL,
+  game_name TEXT NOT NULL,
+  game_year TEXT,
+  game_cover TEXT,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (discord_id, game_id)
+);
+
 CREATE TABLE IF NOT EXISTS votes (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   month_id   INTEGER,
