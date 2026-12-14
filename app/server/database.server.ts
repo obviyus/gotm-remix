@@ -1,7 +1,37 @@
-import { createClient } from "@libsql/client";
+import { type Client, createClient } from "@libsql/client";
 import { getDatabaseConfig } from "~/server/database-config.server";
+import { createRoutedClient } from "~/server/replica-client.server";
 
-export const db = createClient(getDatabaseConfig());
+// TURSO_REPLICA_PATH opts into a local embedded replica for reads (see
+// replica-client.server.ts). Without it, or if the replica cannot start, every
+// query goes to the primary exactly as before.
+async function createDatabase(): Promise<Client> {
+	const config = getDatabaseConfig();
+	const primary = createClient(config);
+	const replicaPath = process.env.TURSO_REPLICA_PATH;
+	if (!replicaPath || config.url.startsWith("file:")) return primary;
+
+	try {
+		const replica = createClient({
+			url: `file:${replicaPath}`,
+			syncUrl: config.url,
+			authToken: config.authToken,
+			// Picks up writes made outside this process (manual SQL, scripts).
+			syncInterval: Number(process.env.TURSO_REPLICA_SYNC_SECONDS ?? 15),
+		});
+		const started = performance.now();
+		const synced = await replica.sync();
+		console.log(
+			`replica ready in ${Math.round(performance.now() - started)} ms (frame ${synced?.frame_no ?? "none"})`,
+		);
+		return createRoutedClient(primary, replica);
+	} catch (error) {
+		console.error("replica unavailable; reading from primary", error);
+		return primary;
+	}
+}
+
+export const db = await createDatabase();
 
 await db.batch(
 	[
