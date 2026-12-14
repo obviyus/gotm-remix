@@ -12,6 +12,7 @@ import {
 	getGameUrls,
 	getTotalVotesForMonth,
 	getVotingTimelapse,
+	isPlayableTimelapse,
 	type Result,
 } from "~/server/voting.server";
 import { getWinner } from "~/server/winner.server";
@@ -20,6 +21,7 @@ import { categoryGameTitle, categoryLabelsFromMonth } from "~/utils/categoryLabe
 import { findNominationById } from "~/utils/nominations";
 import { SITE_NAME, absoluteUrl, monthLabel, pageMeta } from "~/utils/seo";
 import { shuffle } from "~/utils/shuffle.server";
+import { type TimelapseAvailability, timelapseUrl } from "~/utils/timelapse";
 import type { Route } from "./+types/history.$monthId";
 
 type LoaderData = Route.ComponentProps["loaderData"];
@@ -99,7 +101,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 	const allNominations = shuffle(monthNominations);
 
 	let results: { long: Result[]; short: Result[] } = { long: [], short: [] };
-	let timelapse: {
+	const timelapseFrames: {
 		long: Awaited<ReturnType<typeof getVotingTimelapse>> | null;
 		short: Awaited<ReturnType<typeof getVotingTimelapse>> | null;
 	} = { long: null, short: null };
@@ -114,8 +116,8 @@ export async function loader({ params }: Route.LoaderArgs) {
 			gameUrls,
 			results.long,
 			results.short,
-			timelapse.long,
-			timelapse.short,
+			timelapseFrames.long,
+			timelapseFrames.short,
 			shortWinner,
 			longWinner,
 		] = await Promise.all([
@@ -147,7 +149,10 @@ export async function loader({ params }: Route.LoaderArgs) {
 	return {
 		month,
 		results,
-		timelapse,
+		timelapse: {
+			long: isPlayableTimelapse(timelapseFrames.long),
+			short: isPlayableTimelapse(timelapseFrames.short),
+		} satisfies TimelapseAvailability,
 		gameUrls,
 		nominations,
 		totalVotes,
@@ -230,20 +235,8 @@ export default function HistoryMonth({ loaderData }: Route.ComponentProps) {
 	const showWinner = showResults;
 	const labels = categoryLabelsFromMonth(month);
 	const totalVotesLabel = (totalVotes ?? 0).toLocaleString();
-	const longTimelapse =
-		timelapse.long?.frames?.length && timelapse.long.totalVotes
-			? {
-					frames: timelapse.long.frames,
-					totalVotes: timelapse.long.totalVotes,
-				}
-			: undefined;
-	const shortTimelapse =
-		timelapse.short?.frames?.length && timelapse.short.totalVotes
-			? {
-					frames: timelapse.short.frames,
-					totalVotes: timelapse.short.totalVotes,
-				}
-			: undefined;
+	const longTimelapse = timelapse.long ? timelapseUrl(month.id, false) : undefined;
+	const shortTimelapse = timelapse.short ? timelapseUrl(month.id, true) : undefined;
 
 	// Create arrays of winner game IDs for highlighting
 	const winnerGameIds = [];
@@ -285,14 +278,14 @@ export default function HistoryMonth({ loaderData }: Route.ComponentProps) {
 						results={results.long}
 						gameUrls={gameUrls}
 						showWinner={showWinner}
-						timelapse={longTimelapse}
+						timelapseUrl={longTimelapse}
 					/>
 					<VotingResultsChart
 						title={labels.short}
 						results={results.short}
 						gameUrls={gameUrls}
 						showWinner={showWinner}
-						timelapse={shortTimelapse}
+						timelapseUrl={shortTimelapse}
 					/>
 				</div>
 			) : null}

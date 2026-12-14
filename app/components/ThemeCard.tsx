@@ -1,5 +1,6 @@
 import React from "react";
 import type { Month } from "~/types";
+import { monthName } from "~/utils/monthName";
 
 interface ThemeCardProps extends Month {
 	/** On an archive page the month and theme are the page heading; on the home
@@ -16,9 +17,7 @@ function withEmphasis(text: string) {
 }
 
 export default function ThemeCard({ asPageHeading = false, ...month }: ThemeCardProps) {
-	const monthName = new Date(month.year, month.month - 1).toLocaleString("default", {
-		month: "long",
-	});
+	const monthLabel = monthName(month.month);
 	const Heading = asPageHeading ? "h1" : "div";
 
 	return (
@@ -28,7 +27,7 @@ export default function ThemeCard({ asPageHeading = false, ...month }: ThemeCard
 					<div className="flex flex-col items-center text-center space-y-6">
 						{/* Month and Year */}
 						<Heading className="flex flex-col items-center gap-3 m-0">
-							<span className="text-4xl font-bold tracking-wider">{monthName}</span>
+							<span className="text-4xl font-bold tracking-wider">{monthLabel}</span>
 							<span className="text-xl font-bold">{month.year}</span>
 							<span className="px-4 py-1 rounded-full bg-blue-600">{month.theme.name}</span>
 						</Heading>

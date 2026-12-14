@@ -42,11 +42,14 @@ interface VotingResultsChartProps {
 	results: SankeyDataPoint[];
 	gameUrls?: Record<string, string>;
 	showWinner?: boolean;
-	timelapse?: {
-		frames: VotingTimelapseFrame[];
-		totalVotes: number;
-	};
+	/** Frames are fetched from here on the first Play; omitted when there is nothing to play. */
+	timelapseUrl?: string;
 }
+
+type LoadedTimelapse = {
+	frames: VotingTimelapseFrame[];
+	totalVotes: number;
+};
 
 const COLOR_PALETTE = [
 	"#60a5fa", // blue-400
@@ -164,7 +167,7 @@ export function VotingResultsChart({
 	results,
 	gameUrls = EMPTY_GAME_URLS,
 	showWinner = false,
-	timelapse,
+	timelapseUrl,
 }: VotingResultsChartProps) {
 	const chartRef = useRef<HTMLDivElement | null>(null);
 	const chartInstanceRef = useRef<ECharts | null>(null);
@@ -172,6 +175,8 @@ export function VotingResultsChart({
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [playIndex, setPlayIndex] = useState(0);
 	const [isNearViewport, setIsNearViewport] = useState(false);
+	const [timelapse, setTimelapse] = useState<LoadedTimelapse | null>(null);
+	const [timelapseState, setTimelapseState] = useState<"idle" | "loading" | "error">("idle");
 
 	useEffect(() => {
 		const element = chartRef.current;
@@ -189,22 +194,30 @@ export function VotingResultsChart({
 	}, []);
 
 	const timelapseFrames = timelapse?.frames ?? EMPTY_TIMELAPSE_FRAMES;
-	const hasTimelapse = timelapseFrames.length > 1;
+	const hasTimelapse = Boolean(timelapseUrl);
 	const activeFrame = isPlaying ? timelapseFrames[playIndex] : null;
 	const activeResults = activeFrame?.results ?? results;
 	const stableGameColors = useMemo(() => {
-		const baseGames = new Set<string>();
-		const collectBaseGames = (items: SankeyDataPoint[]) => {
+		// Final-result games are coloured first so loading frames never recolours them.
+		const collectBaseGames = (items: SankeyDataPoint[], into: Set<string>) => {
 			for (const item of items) {
-				baseGames.add(getBaseGameName(item.source));
-				baseGames.add(getBaseGameName(item.target));
+				into.add(getBaseGameName(item.source));
+				into.add(getBaseGameName(item.target));
 			}
 		};
-		collectBaseGames(results);
+		const resultGames = new Set<string>();
+		collectBaseGames(results, resultGames);
+		const frameGames = new Set<string>();
 		for (const frame of timelapseFrames) {
-			collectBaseGames(frame.results);
+			collectBaseGames(frame.results, frameGames);
 		}
-		const orderedGames = Array.from(baseGames).sort((a, b) => a.localeCompare(b));
+		const byName = (a: string, b: string) => a.localeCompare(b);
+		const orderedGames = [
+			...Array.from(resultGames).sort(byName),
+			...Array.from(frameGames)
+				.filter((game) => !resultGames.has(game))
+				.sort(byName),
+		];
 		const colorMap = new Map<string, string>();
 		orderedGames.forEach((game, index) => {
 			colorMap.set(game, COLOR_PALETTE[index % COLOR_PALETTE.length]);
@@ -368,8 +381,22 @@ export function VotingResultsChart({
 			? `${activeFrame.voteCount.toLocaleString()} / ${timelapse.totalVotes.toLocaleString()} votes`
 			: null;
 
-	const handlePlay = () => {
-		if (!hasTimelapse) return;
+	const handlePlay = async () => {
+		if (!timelapseUrl || timelapseState === "loading") return;
+		if (!timelapse) {
+			setTimelapseState("loading");
+			try {
+				const response = await fetch(timelapseUrl);
+				if (!response.ok) throw new Error(`timelapse ${response.status}`);
+				const loaded = (await response.json()) as LoadedTimelapse | null;
+				if (!loaded || loaded.frames.length <= 1) throw new Error("timelapse has no frames");
+				setTimelapse(loaded);
+				setTimelapseState("idle");
+			} catch {
+				setTimelapseState("error");
+				return;
+			}
+		}
 		setPlayIndex(0);
 		setIsPlaying(true);
 	};
@@ -406,6 +433,11 @@ export function VotingResultsChart({
 					{timelapseProgress ? (
 						<p className="text-xs text-zinc-400 mt-1">Timelapse {timelapseProgress}</p>
 					) : null}
+					{timelapseState === "error" ? (
+						<p className="text-xs text-red-400 mt-1" role="status">
+							Couldn’t load the timelapse. Try again.
+						</p>
+					) : null}
 				</div>
 				{hasTimelapse ? (
 					<Button
@@ -413,9 +445,14 @@ export function VotingResultsChart({
 						variant="outline"
 						size="sm"
 						className="shrink-0"
-						onClick={isPlaying ? handleStop : handlePlay}
+						disabled={timelapseState === "loading"}
+						onClick={isPlaying ? handleStop : () => void handlePlay()}
 					>
-						{isPlaying ? "Stop playback" : "Play timelapse"}
+						{isPlaying
+							? "Stop playback"
+							: timelapseState === "loading"
+								? "Loading timelapse…"
+								: "Play timelapse"}
 					</Button>
 				) : null}
 			</div>

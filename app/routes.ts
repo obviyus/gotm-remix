@@ -47,6 +47,7 @@ export default [
 	]),
 
 	route("admin/top.csv", "./routes/top-export.ts"),
+	route("history/:monthId/timelapse", "./routes/history.$monthId.timelapse.ts"),
 
 	// API routes
 	...prefix("api", [route("votes", "./routes/api.votes.ts")]),
