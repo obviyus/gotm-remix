@@ -265,7 +265,7 @@ export default function Top({
 												disabled={saving}
 												aria-label={`Remove ${game.gameName}`}
 												onClick={() => change("remove", game.id)}
-												className="mt-auto inline-flex items-center gap-1.5 self-start rounded-lg border border-zinc-700 px-3 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 disabled:opacity-50"
+												className="mt-auto inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-red-400/20 px-4 py-2 text-sm font-medium text-red-500 shadow-sm shadow-red-500/20 transition-colors hover:border-red-400/30 hover:bg-red-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 disabled:opacity-50"
 											>
 												<Trash2 className="size-4" />
 												Remove
