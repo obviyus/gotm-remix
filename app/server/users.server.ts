@@ -3,6 +3,9 @@ import { db } from "~/server/database.server";
 const DISCORD_API = "https://discord.com/api/v10";
 const LOOKUP_TIMEOUT_MS = 3000;
 const ROLE_REFRESH_MS = 60 * 60 * 1000;
+const MAX_RATE_LIMIT_WAIT_MS = 5000;
+// Bounds the extra Discord requests a single export can make.
+const MAX_EXPORT_LOOKUPS = 100;
 
 export interface DiscordUser {
 	id: string;
@@ -17,17 +20,32 @@ interface GuildRole {
 }
 
 type Membership =
-	| { status: "member"; nickname: string | null; roles: string[]; joinedAt: string | null }
+	| {
+			status: "member";
+			user: DiscordUser | null;
+			nickname: string | null;
+			roles: string[];
+			joinedAt: string | null;
+	  }
 	| { status: "absent" }
 	| { status: "unknown" };
 
 let rolesFetchedAt = 0;
 
 async function discordBotGet(path: string, token: string) {
-	return fetch(`${DISCORD_API}${path}`, {
-		headers: { Authorization: `Bot ${token}` },
-		signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
-	});
+	const request = () =>
+		fetch(`${DISCORD_API}${path}`, {
+			headers: { Authorization: `Bot ${token}` },
+			signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+		});
+	const response = await request();
+	if (response.status !== 429) return response;
+	// Honour one short rate-limit pause; longer limits fail the lookup instead of stalling.
+	const body = (await response.json().catch(() => ({}))) as { retry_after?: number };
+	const waitMs = Math.ceil((body.retry_after ?? 1) * 1000);
+	if (waitMs > MAX_RATE_LIMIT_WAIT_MS) return response;
+	await Bun.sleep(waitMs);
+	return request();
 }
 
 async function fetchMembership(
@@ -48,12 +66,14 @@ async function fetchMembership(
 	if (!response.ok) throw new Error(`Discord member lookup failed: ${response.status}`);
 
 	const member = (await response.json()) as {
+		user?: DiscordUser;
 		nick?: string | null;
 		roles?: string[];
 		joined_at?: string | null;
 	};
 	return {
 		status: "member",
+		user: member.user ?? null,
 		nickname: member.nick ?? null,
 		roles: member.roles ?? [],
 		joinedAt: member.joined_at ?? null,
@@ -103,7 +123,61 @@ export async function syncDiscordUser(
 	} catch (error) {
 		console.error("[Users] Discord membership lookup failed:", error);
 	}
+	await saveUser(user, membership, env);
+}
 
+/**
+ * Looks up voters who have no saved account yet (for example, people who stayed signed in
+ * since before accounts were stored) so exports can show their names and roles.
+ * Never throws; voters that cannot be looked up are left out of the users table.
+ */
+export async function fillMissingUsers(
+	discordIds: string[],
+	env: Record<string, string | undefined> = process.env,
+) {
+	const token = env.DISCORD_BOT_TOKEN;
+	if (!token || !env.PG_GUILD_ID || discordIds.length === 0) return;
+
+	let missing: string[];
+	try {
+		const { rows } = await db.execute({
+			sql: `SELECT value AS discord_id FROM json_each(?)
+			      WHERE value NOT IN (SELECT discord_id FROM users)`,
+			args: [JSON.stringify([...new Set(discordIds)])],
+		});
+		missing = rows.map((row) => String(row.discord_id)).slice(0, MAX_EXPORT_LOOKUPS);
+	} catch (error) {
+		console.error("[Users] Failed to find voters without accounts:", error);
+		return;
+	}
+
+	// Sequential on purpose: Discord rate-limits member lookups per route.
+	for (const id of missing) {
+		try {
+			const membership = await fetchMembership(id, env);
+			let user = membership.status === "member" ? membership.user : null;
+			if (!user && membership.status === "absent") {
+				const response = await discordBotGet(`/users/${id}`, token);
+				if (!response.ok) throw new Error(`Discord user lookup failed: ${response.status}`);
+				user = (await response.json()) as DiscordUser;
+			}
+			if (!user?.username) throw new Error("Discord returned no username");
+			await saveUser(
+				{ id, username: user.username, global_name: user.global_name },
+				membership,
+				env,
+			);
+		} catch (error) {
+			console.error("[Users] Voter lookup failed:", error);
+		}
+	}
+}
+
+async function saveUser(
+	user: DiscordUser,
+	membership: Membership,
+	env: Record<string, string | undefined>,
+) {
 	const known = membership.status !== "unknown";
 	const member = membership.status === "member" ? membership : null;
 

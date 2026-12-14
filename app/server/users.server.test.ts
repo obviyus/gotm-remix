@@ -5,7 +5,8 @@ const db = createClient({ url: "file::memory:?cache=shared" });
 afterAll(() => db.close());
 await db.executeMultiple(await Bun.file(new URL("../../db/schema.sql", import.meta.url)).text());
 void mock.module("~/server/database.server", () => ({ db }));
-const { syncDiscordUser, resetRoleCacheForTests } = await import("./users.server");
+const { syncDiscordUser, fillMissingUsers, resetRoleCacheForTests } =
+	await import("./users.server");
 
 const env = { DISCORD_BOT_TOKEN: "test-bot", PG_GUILD_ID: "298627305041821696" };
 const account = { id: "123456789012345678", username: "patient", global_name: "Patient One" };
@@ -115,6 +116,50 @@ test("users who left the server are recorded as non-members", async () => {
 		guild_role_ids: null,
 		guild_checked_at: null,
 	});
+});
+
+test("exports look up voters who never signed in since accounts were stored", async () => {
+	const member = "423456789012345678";
+	const leaver = "523456789012345678";
+	const broken = "623456789012345678";
+	let limited = true;
+	routes[`${base}/members/${member}`] = () => {
+		if (limited) {
+			limited = false;
+			return json({ retry_after: 0.01 }, 429);
+		}
+		return json({ user: { id: member, username: "member", global_name: null }, roles: ["1"] });
+	};
+	routes[`${base}/members/${leaver}`] = () => json({ code: 10007 }, 404);
+	routes[`https://discord.com/api/v10/users/${leaver}`] = () =>
+		json({ id: leaver, username: "leaver", global_name: "Left" });
+	routes[`${base}/members/${broken}`] = () => json({}, 500);
+
+	await fillMissingUsers([member, leaver, broken, account.id, member], env);
+	expect(await row(member)).toMatchObject({
+		username: "member",
+		is_guild_member: 1,
+		guild_role_ids: '["1"]',
+	});
+	expect(await row(leaver)).toMatchObject({
+		username: "leaver",
+		display_name: "Left",
+		is_guild_member: 0,
+	});
+	expect(await row(broken)).toBeUndefined();
+	// Saved voters are not looked up again.
+	expect(fetchMock.mock.calls.some(([url]) => String(url).includes(account.id))).toBe(false);
+
+	// A large backlog is capped per export.
+	fetchMock.mockClear();
+	const many = Array.from({ length: 150 }, (_, i) => `9${String(i).padStart(17, "0")}`);
+	for (const id of many) routes[`${base}/members/${id}`] = () => json({}, 500);
+	await fillMissingUsers(many, env);
+	expect(fetchMock.mock.calls).toHaveLength(100);
+
+	fetchMock.mockClear();
+	await fillMissingUsers([broken], {});
+	expect(fetchMock).not.toHaveBeenCalled();
 });
 
 test("a database failure never fails sign-in", async () => {

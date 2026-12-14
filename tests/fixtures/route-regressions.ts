@@ -10,6 +10,9 @@ process.env.COOKIE_SECRET = "isolated-route-test-secret";
 process.env.DISCORD_CLIENT_ID = "test-client";
 process.env.DISCORD_CLIENT_SECRET = "test-client-secret";
 process.env.DISCORD_REDIRECT_URI = "http://localhost/auth/discord/callback";
+// Never inherit a real bot from a developer .env; login must work without one.
+delete process.env.DISCORD_BOT_TOKEN;
+delete process.env.PG_GUILD_ID;
 
 // libSQL opens a new connection after each transaction, so use a temporary file.
 const directory = mkdtempSync(join(tmpdir(), "gotm-route-test-"));

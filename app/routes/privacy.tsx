@@ -22,15 +22,15 @@ export default function Privacy() {
 					We use your Discord account ID to keep monthly nominations and votes separate by account.
 				</p>
 				<p className="mt-4">
-					When you sign in, we save your Discord username and display name. We also check whether
-					you are in the Patient Gamers server and save your server nickname, roles and join date.
-					Only site operators can see these details. They update each time you sign in.
+					We save your Discord username and display name. We also check whether you are in the
+					Patient Gamers server and save your server nickname, roles and join date. These details
+					update each time you sign in. Other players cannot see them.
 				</p>
 				<p className="mt-4">
 					Your top 10 is saved with your Discord ID until you remove the games. Other players cannot
-					see your list. Admins can export picks and personal ranks for community polls. A stable
-					numeric voter ID links your picks across exports without including your Discord ID. Site
-					operators can match this ID to your account. Later edits do not change earlier exports.
+					see your list. Admins can export everyone's picks and personal ranks for community polls,
+					along with each voter's Discord ID, username and server roles. Later edits do not change
+					earlier exports.
 				</p>
 			</article>
 		</div>
