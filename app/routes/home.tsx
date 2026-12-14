@@ -14,12 +14,14 @@ import {
 	getGameUrls,
 	getTotalVotesForMonth,
 	getVotingTimelapse,
+	isPlayableTimelapse,
 } from "~/server/voting.server";
 import type { Nomination } from "~/types";
 import { categoryGameTitle, categoryLabelsFromMonth } from "~/utils/categoryLabels";
 import { findNominationById } from "~/utils/nominations";
 import { pageMeta } from "~/utils/seo";
 import { shuffle } from "~/utils/shuffle.server";
+import { type TimelapseAvailability, timelapseUrl } from "~/utils/timelapse";
 import type { Route } from "./+types/home";
 
 type NominationsByType = {
@@ -32,18 +34,13 @@ type ResultsByType = {
 	short: Result[];
 };
 
-type TimelapseByType = {
-	long: Awaited<ReturnType<typeof getVotingTimelapse>> | null;
-	short: Awaited<ReturnType<typeof getVotingTimelapse>> | null;
-};
-
 type LoaderData = {
 	month: Awaited<ReturnType<typeof getCurrentMonth>>;
 	gameUrls: Awaited<ReturnType<typeof getGameUrls>>;
 	userDiscordId: string | null;
 	nominations?: NominationsByType;
 	results?: ResultsByType;
-	timelapse?: TimelapseByType;
+	timelapse?: TimelapseAvailability;
 	totalVotes?: number;
 };
 
@@ -103,12 +100,12 @@ async function getResults(monthId: number): Promise<ResultsByType> {
 	return { long, short };
 }
 
-async function getTimelapse(monthId: number): Promise<TimelapseByType> {
+async function getTimelapse(monthId: number): Promise<TimelapseAvailability> {
 	const [long, short] = await Promise.all([
 		getVotingTimelapse(monthId, false),
 		getVotingTimelapse(monthId, true),
 	]);
-	return { long, short };
+	return { long: isPlayableTimelapse(long), short: isPlayableTimelapse(short) };
 }
 
 export async function loader({ context }: Route.LoaderArgs): Promise<LoaderData> {
@@ -224,20 +221,8 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 
 	const totalVotes = loaderData.totalVotes ?? 0;
 	const totalVotesLabel = totalVotes.toLocaleString();
-	const longTimelapse =
-		timelapse?.long?.frames?.length && timelapse.long.totalVotes
-			? {
-					frames: timelapse.long.frames,
-					totalVotes: timelapse.long.totalVotes,
-				}
-			: undefined;
-	const shortTimelapse =
-		timelapse?.short?.frames?.length && timelapse.short.totalVotes
-			? {
-					frames: timelapse.short.frames,
-					totalVotes: timelapse.short.totalVotes,
-				}
-			: undefined;
+	const longTimelapse = timelapse?.long ? timelapseUrl(month.id, false) : undefined;
+	const shortTimelapse = timelapse?.short ? timelapseUrl(month.id, true) : undefined;
 
 	return (
 		<div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
@@ -328,14 +313,14 @@ export default function Index({ loaderData }: Route.ComponentProps) {
 							results={longResults}
 							gameUrls={gameUrls}
 							showWinner={showWinner}
-							timelapse={longTimelapse}
+							timelapseUrl={longTimelapse}
 						/>
 						<VotingResultsChart
 							title={labels.short}
 							results={shortResults}
 							gameUrls={gameUrls}
 							showWinner={showWinner}
-							timelapse={shortTimelapse}
+							timelapseUrl={shortTimelapse}
 						/>
 					</div>
 				) : null}

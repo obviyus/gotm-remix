@@ -365,3 +365,8 @@ export const getTotalVotesForMonth = async (monthId: number): Promise<number> =>
 
 	return Number((result.rows[0] as { total_votes?: number | string }).total_votes ?? 0);
 };
+
+/** Whether a timelapse has enough frames to be worth a Play button. */
+export function isPlayableTimelapse(timelapse: VotingTimelapse | null): boolean {
+	return Boolean(timelapse && timelapse.frames.length > 1 && timelapse.totalVotes > 0);
+}

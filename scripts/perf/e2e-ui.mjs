@@ -123,6 +123,36 @@ try {
 			pass("pitches dialog: open, Escape, backdrop, close button; scroll lock restored");
 			await ctx.close();
 		}
+		// Timelapse frames load only on Play
+		{
+			const ctx = await ctxFor(false);
+			const page = await ctx.newPage();
+			watch(page);
+			const timelapseReqs = [];
+			page.on(
+				"request",
+				(r) => /\/history\/\d+\/timelapse\?/.test(r.url()) && timelapseReqs.push(r.url()),
+			);
+			await page.goto(`${base}/history/250`, { waitUntil: "networkidle" });
+			assert.equal(timelapseReqs.length, 0, "timelapse fetched before Play");
+			const play = page.getByRole("button", { name: "Play timelapse" }).first();
+			await play.scrollIntoViewIfNeeded();
+			await play.click();
+			await page
+				.getByText(/^Timelapse \d[\d,]* \/ [\d,]+ votes$/)
+				.first()
+				.waitFor({ timeout: 15000 });
+			assert.equal(timelapseReqs.length, 1);
+			await page.getByRole("button", { name: "Stop playback" }).first().click();
+			await page.getByRole("button", { name: "Play timelapse" }).first().click();
+			await page
+				.getByText(/^Timelapse /)
+				.first()
+				.waitFor();
+			assert.equal(timelapseReqs.length, 1, "frames should be reused on replay");
+			pass("timelapse frames load on first Play only, playback runs");
+			await ctx.close();
+		}
 		// Stats: charts render lazily
 		{
 			const ctx = await ctxFor(false);
