@@ -160,7 +160,7 @@ async function cacheReleases(date: string, games: IGDBGameWithPopularity[]): Pro
 	}
 }
 
-async function getCachedReleases(date: string): Promise<Release[] | null> {
+export async function getCachedReleases(date: string): Promise<Release[] | null> {
 	const result = await db.execute({
 		sql: `SELECT id, game_id, game_name, game_cover, game_summary, game_year, game_url
 			  FROM igdb_releases WHERE release_date = ? ORDER BY popularity_score DESC`,

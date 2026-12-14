@@ -2,7 +2,12 @@ import { Suspense } from "react";
 import { ChevronLeft, ChevronRight, Calendar, Loader2 } from "lucide-react";
 import { Await, Link, useNavigation } from "react-router";
 import GameCard from "~/components/GameCard";
-import { getReleasesForDate, isValidDate, type Release } from "~/server/releases.server";
+import {
+	getCachedReleases,
+	getReleasesForDate,
+	isValidDate,
+	type Release,
+} from "~/server/releases.server";
 import { SITE_NAME, pageMeta } from "~/utils/seo";
 import type { Route } from "./+types/patience.$date.ts";
 
@@ -23,7 +28,7 @@ function getReleaseDateFromPatienceDate(patienceDate: string): string {
 	return date.toISOString().split("T")[0];
 }
 
-export function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params }: Route.LoaderArgs) {
 	const patienceDate = params.date;
 
 	if (!isValidDate(patienceDate)) {
@@ -40,6 +45,9 @@ export function loader({ params }: Route.LoaderArgs) {
 	nextPatienceDate.setDate(nextPatienceDate.getDate() + 1);
 
 	const today = new Date().toISOString().split("T")[0];
+	// Cached days render in the first response (no spinner, no layout shift);
+	// only an IGDB miss streams.
+	const cached = await getCachedReleases(releaseDate);
 
 	return {
 		patienceDate,
@@ -51,7 +59,7 @@ export function loader({ params }: Route.LoaderArgs) {
 			month: "long",
 			day: "numeric",
 		}),
-		releases: getReleasesForDate(releaseDate),
+		releases: cached ?? getReleasesForDate(releaseDate),
 		prevDate: prevPatienceDate.toISOString().split("T")[0],
 		nextDate: nextPatienceDate.toISOString().split("T")[0],
 		isToday: patienceDate === today,
@@ -139,6 +147,10 @@ export default function PatienceDate({ loaderData }: Route.ComponentProps) {
 			<div className="space-y-4">
 				{isNavigating ? (
 					<PatienceLoading />
+				) : Array.isArray(releases) ? (
+					// Cached day: render in place. A Suspense boundary here would let React
+					// stream the fallback first and swap the list in, shifting the footer.
+					<GamesList releases={releases} />
 				) : (
 					<Suspense fallback={<PatienceLoading />}>
 						<Await resolve={releases}>

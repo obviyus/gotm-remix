@@ -33,6 +33,7 @@ import { shuffle } from "~/utils/shuffle.server";
 import StatusPanel from "~/components/StatusPanel";
 import { closedPhase } from "~/utils/closedPhase";
 import type { Route } from "./+types/nominate";
+import { igdbCover } from "~/utils/igdbImage";
 
 export const meta: Route.MetaFunction = () =>
 	pageMeta({
@@ -117,7 +118,7 @@ function PitchCard({
 	onDeletePitch,
 	onViewPitches,
 }: PitchCardProps) {
-	const coverUrl = nomination.gameCover?.replace("t_thumb", "t_cover_big");
+	const coverUrl = igdbCover(nomination.gameCover, "t_cover_big");
 	const year = nomination.gameYear;
 
 	return (
@@ -1054,7 +1055,7 @@ export default function Nominate({ loaderData }: Route.ComponentProps) {
 						{selectedGame?.gameCover && (
 							<div className="shrink-0">
 								<img
-									src={selectedGame.gameCover.replace("/t_thumb/", "/t_cover_big/")}
+									src={igdbCover(selectedGame.gameCover, "t_cover_big") ?? undefined}
 									alt={selectedGame.gameName}
 									className="w-32 rounded-lg shadow-lg border border-white/10"
 								/>

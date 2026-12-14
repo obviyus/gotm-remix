@@ -1,15 +1,5 @@
-import { BarChart, LineChart, PieChart } from "echarts/charts";
-import {
-	DatasetComponent,
-	GridComponent,
-	LegendComponent,
-	TitleComponent,
-	TooltipComponent,
-	TransformComponent,
-} from "echarts/components";
-import * as echarts from "echarts/core";
-import { CanvasRenderer } from "echarts/renderers";
-import { useEffect, useId, useRef } from "react";
+import type { ECharts } from "echarts/core";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Card } from "~/components/ui/card";
 import { db } from "~/server/database.server";
 import { uniqueNameGenerator } from "~/server/nameGenerator";
@@ -29,19 +19,48 @@ export const meta: Route.MetaFunction = ({ loaderData }) => {
 
 const FULL_SIZE_STYLE = { width: "100%", height: "100%" } as const;
 
-// Register ECharts components once globally for better performance
-echarts.use([
-	BarChart,
-	PieChart,
-	LineChart,
-	TitleComponent,
-	TooltipComponent,
-	GridComponent,
-	DatasetComponent,
-	TransformComponent,
-	LegendComponent,
-	CanvasRenderer,
-]);
+// ECharts (~90 KB) loads only when the first chart is about to scroll into view.
+// Chart components mount after it resolves, so their echarts.init calls stay synchronous.
+let echarts: typeof import("~/components/echarts-stats");
+let echartsPromise: Promise<void> | null = null;
+const loadEcharts = () => {
+	echartsPromise ??= import("~/components/echarts-stats").then((module) => {
+		echarts = module;
+	});
+	return echartsPromise;
+};
+
+function LazyChart({ children }: { children: ReactNode }) {
+	const ref = useRef<HTMLDivElement>(null);
+	const [ready, setReady] = useState(false);
+
+	useEffect(() => {
+		const element = ref.current;
+		if (!element) return;
+		let active = true;
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (!entries.some((entry) => entry.isIntersecting)) return;
+				observer.disconnect();
+				void loadEcharts().then(() => {
+					if (active) setReady(true);
+				});
+			},
+			{ rootMargin: "400px 0px" },
+		);
+		observer.observe(element);
+		return () => {
+			active = false;
+			observer.disconnect();
+		};
+	}, []);
+
+	return (
+		<div ref={ref} className="h-full w-full">
+			{ready ? children : null}
+		</div>
+	);
+}
 
 // Custom hook for optimized ECharts instance management
 // Type definitions
@@ -619,7 +638,9 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
 							Top Nominated Games (Jury Selected vs Not Selected)
 						</h3>
 						<div className="h-full">
-							<TopGamesFinalistChart data={topGamesFinalist} />
+							<LazyChart>
+								<TopGamesFinalistChart data={topGamesFinalist} />
+							</LazyChart>
 						</div>
 					</Card>
 				</div>
@@ -629,7 +650,9 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
 							Nominations by Game Release Year
 						</h3>
 						<div className="h-full">
-							<YearlyNominationsChart data={yearStats} />
+							<LazyChart>
+								<YearlyNominationsChart data={yearStats} />
+							</LazyChart>
 						</div>
 					</Card>
 					<Card className="bg-zinc-800/70 rounded-xl p-6 shadow-lg border border-zinc-700 h-96">
@@ -637,7 +660,9 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
 							Short vs. Long Game Nominations
 						</h3>
 						<div className="h-full">
-							<ShortVsLongChart data={shortVsLong} />
+							<LazyChart>
+								<ShortVsLongChart data={shortVsLong} />
+							</LazyChart>
 						</div>
 					</Card>
 				</div>
@@ -668,7 +693,9 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
 							Monthly Participation (Nominators vs Voters)
 						</h3>
 						<div className="h-full">
-							<ParticipationChart data={monthlyStats} />
+							<LazyChart>
+								<ParticipationChart data={monthlyStats} />
+							</LazyChart>
 						</div>
 					</Card>
 				</div>
@@ -685,7 +712,9 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
 							Monthly Jury Selection Counts
 						</h3>
 						<div className="h-full">
-							<JurySelectionChart data={jurySelectionStats} />
+							<LazyChart>
+								<JurySelectionChart data={jurySelectionStats} />
+							</LazyChart>
 						</div>
 					</Card>
 					<Card className="bg-zinc-800/70 rounded-xl p-6 shadow-lg border border-zinc-700 h-96">
@@ -693,7 +722,9 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
 							Monthly Jury Selection Percentage
 						</h3>
 						<div className="h-full">
-							<JurySelectionPercentageChart data={jurySelectionStats} />
+							<LazyChart>
+								<JurySelectionPercentageChart data={jurySelectionStats} />
+							</LazyChart>
 						</div>
 					</Card>
 				</div>
@@ -710,7 +741,9 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
 							Games with Most First Place Votes
 						</h3>
 						<div className="h-full">
-							<TopScoringNominationsChart data={topScoringNominations} />
+							<LazyChart>
+								<TopScoringNominationsChart data={topScoringNominations} />
+							</LazyChart>
 						</div>
 					</Card>
 				</div>
@@ -718,13 +751,17 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
 					<Card className="bg-zinc-800/70 rounded-xl p-6 shadow-lg border border-zinc-700 h-96">
 						<h3 className="text-zinc-200 text-lg font-semibold mb-4">Winners by Release Year</h3>
 						<div className="h-full">
-							<WinnersByYearChart data={winnersByYear} />
+							<LazyChart>
+								<WinnersByYearChart data={winnersByYear} />
+							</LazyChart>
 						</div>
 					</Card>
 					<Card className="bg-zinc-800/70 rounded-xl p-6 shadow-lg border border-zinc-700 h-96">
 						<h3 className="text-zinc-200 text-lg font-semibold mb-4">Victory Margins</h3>
 						<div className="h-full">
-							<VotingMarginsChart data={votingMargins} />
+							<LazyChart>
+								<VotingMarginsChart data={votingMargins} />
+							</LazyChart>
 						</div>
 					</Card>
 				</div>
@@ -773,13 +810,17 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
 					<Card className="bg-zinc-800/70 rounded-xl p-6 shadow-lg border border-zinc-700 h-96">
 						<h3 className="text-zinc-200 text-lg font-semibold mb-4">Nominators with Most Wins</h3>
 						<div className="h-full">
-							<PowerNominatorsChart data={powerNominators} />
+							<LazyChart>
+								<PowerNominatorsChart data={powerNominators} />
+							</LazyChart>
 						</div>
 					</Card>
 					<Card className="bg-zinc-800/70 rounded-xl p-6 shadow-lg border border-zinc-700 h-96">
 						<h3 className="text-zinc-200 text-lg font-semibold mb-4">Pitch Success Rate</h3>
 						<div className="h-full">
-							<PitchSuccessRateChart data={pitchSuccessRate} />
+							<LazyChart>
+								<PitchSuccessRateChart data={pitchSuccessRate} />
+							</LazyChart>
 						</div>
 					</Card>
 				</div>
@@ -811,7 +852,9 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
 					<Card className="bg-zinc-800/70 rounded-xl p-6 shadow-lg border border-zinc-700 h-96">
 						<h3 className="text-zinc-200 text-lg font-semibold mb-4">Monthly Nominations Trend</h3>
 						<div className="h-full">
-							<MonthlyNominationCountsChart data={monthlyNominationCounts} />
+							<LazyChart>
+								<MonthlyNominationCountsChart data={monthlyNominationCounts} />
+							</LazyChart>
 						</div>
 					</Card>
 				</div>
@@ -842,7 +885,7 @@ function formatMonthYear(monthYear: string): string {
 // Chart Components
 function YearlyNominationsChart({ data }: { data: YearStats[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	useEffect(() => {
 		if (!chartRef.current) return;
@@ -916,7 +959,7 @@ function YearlyNominationsChart({ data }: { data: YearStats[] }) {
 
 function ParticipationChart({ data }: { data: MonthlyParticipationStats[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	useEffect(() => {
 		if (!chartRef.current) {
@@ -1034,7 +1077,7 @@ function ParticipationChart({ data }: { data: MonthlyParticipationStats[] }) {
 
 function JurySelectionChart({ data }: { data: JurySelectionStatsType[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	// Mount/unmount effect - runs once
 	useEffect(() => {
@@ -1134,7 +1177,7 @@ function JurySelectionChart({ data }: { data: JurySelectionStatsType[] }) {
 
 function JurySelectionPercentageChart({ data }: { data: JurySelectionStatsType[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	// Mount/unmount effect - runs once
 	useEffect(() => {
@@ -1239,7 +1282,7 @@ function JurySelectionPercentageChart({ data }: { data: JurySelectionStatsType[]
 
 function ShortVsLongChart({ data }: { data: ShortVsLongStatsType[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	// Mount/unmount effect - runs once
 	useEffect(() => {
@@ -1298,7 +1341,7 @@ function ShortVsLongChart({ data }: { data: ShortVsLongStatsType[] }) {
 
 function WinnersByYearChart({ data }: { data: WinnerByYearStats[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	// Mount/unmount effect - runs once
 	useEffect(() => {
@@ -1369,7 +1412,7 @@ function WinnersByYearChart({ data }: { data: WinnerByYearStats[] }) {
 
 function TopScoringNominationsChart({ data }: { data: TopScoringNominationStats[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	// Mount/unmount effect - runs once
 	useEffect(() => {
@@ -1449,7 +1492,7 @@ function TopScoringNominationsChart({ data }: { data: TopScoringNominationStats[
 
 function TopGamesFinalistChart({ data }: { data: TopGamesFinalistStats[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	useEffect(() => {
 		if (!chartRef.current) {
@@ -1570,7 +1613,7 @@ function TopGamesFinalistChart({ data }: { data: TopGamesFinalistStats[] }) {
 // Power Nominators Chart
 function PowerNominatorsChart({ data }: { data: PowerNominatorStats[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	// Mount/unmount effect - runs once
 	useEffect(() => {
@@ -1634,7 +1677,7 @@ function PowerNominatorsChart({ data }: { data: PowerNominatorStats[] }) {
 // Pitch Success Rate Chart
 function PitchSuccessRateChart({ data }: { data: PitchSuccessRateStats[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	// Mount/unmount effect - runs once
 	useEffect(() => {
@@ -1719,7 +1762,7 @@ const MARGIN_COLORS = ["#ef4444", "#f59e0b", "#3b82f6", "#10b981"];
 
 function VotingMarginsChart({ data }: { data: VotingMarginStats[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	// Mount/unmount effect - runs once
 	useEffect(() => {
@@ -1792,7 +1835,7 @@ function VotingMarginsChart({ data }: { data: VotingMarginStats[] }) {
 // Monthly Nomination Counts Chart
 function MonthlyNominationCountsChart({ data }: { data: MonthlyNominationCountStats[] }) {
 	const chartRef = useRef<HTMLDivElement>(null);
-	const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+	const chartInstanceRef = useRef<ECharts | null>(null);
 
 	// Mount/unmount effect - runs once
 	useEffect(() => {

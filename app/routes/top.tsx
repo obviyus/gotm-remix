@@ -9,6 +9,7 @@ import { searchGames } from "~/server/igdb.server";
 import { changePick, listPicks, movePick } from "~/server/top.server";
 import { pageMeta, SITE_NAME } from "~/utils/seo";
 import type { Route } from "./+types/top";
+import { igdbCover } from "~/utils/igdbImage";
 
 export const meta: Route.MetaFunction = () =>
 	pageMeta({
@@ -212,7 +213,13 @@ export default function Top({
 											className="flex w-full items-center gap-3 border-b border-zinc-700 p-2 text-left enabled:hover:bg-zinc-700 disabled:opacity-60"
 										>
 											{game.cover && (
-												<img alt="" className="h-12 w-9 rounded object-cover" src={game.cover} />
+												<img
+													alt=""
+													width={36}
+													height={48}
+													className="h-12 w-9 rounded object-cover"
+													src={igdbCover(game.cover, "t_cover_small") ?? undefined}
+												/>
 											)}
 											<span className="flex-1">
 												{game.name} <span className="text-sm text-zinc-400">{game.year}</span>

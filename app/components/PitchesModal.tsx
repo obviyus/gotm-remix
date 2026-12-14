@@ -9,7 +9,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "~/components/ui/dialog";
-import { ScrollArea } from "~/components/ui/scroll-area";
 import type { Nomination, Pitch } from "~/types";
 
 interface PitchesModalProps {
@@ -125,7 +124,7 @@ function OpenPitchesModal({
 						Pitches for {nomination.gameName}
 					</DialogTitle>
 				</DialogHeader>
-				<ScrollArea className="max-h-[65vh] pr-2">
+				<div className="max-h-[65vh] overflow-y-auto overscroll-contain pr-2">
 					<div className="space-y-4">
 						{pitches.length > 0 ? (
 							pitches.map((pitch) => {
@@ -173,7 +172,7 @@ function OpenPitchesModal({
 							</div>
 						)}
 					</div>
-				</ScrollArea>
+				</div>
 				{canManagePitch && (
 					<div className="border-t border-gray-800 pt-5">
 						{isEditorOpen ? (

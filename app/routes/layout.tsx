@@ -1,8 +1,6 @@
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Link, Outlet, useLocation, type ShouldRevalidateFunction } from "react-router";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "~/components/ui/popover";
 import { requestUserContext, timed } from "~/route-context.server";
 import { getCurrentMonth } from "~/server/month.server";
 import { DISCORD_INVITE_URL } from "~/utils/seo";
@@ -89,85 +87,103 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 				Skip to content
 			</a>
 			<nav className="border-b border-zinc-800 bg-zinc-900">
-				<Collapsible open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-					<div className="w-full px-2 sm:px-4 lg:px-8">
-						<div className="relative flex h-16 justify-between md:justify-center">
-							{/* Mobile menu button and active page title */}
-							<div className="flex items-center gap-4 md:hidden">
-								<CollapsibleTrigger className="text-zinc-400 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 rounded-md">
-									<span className="sr-only">
-										{isMobileMenuOpen ? "Close main menu" : "Open main menu"}
-									</span>
-									{!isMobileMenuOpen ? (
-										<Menu className="h-6 w-6" aria-hidden="true" />
-									) : (
-										<X className="h-6 w-6" aria-hidden="true" />
-									)}
-								</CollapsibleTrigger>
-								<span className="text-lg font-bold text-zinc-100">{activeTab}</span>
-							</div>
+				<div className="w-full px-2 sm:px-4 lg:px-8">
+					<div className="relative flex h-16 justify-between md:justify-center">
+						{/* Mobile menu button and active page title */}
+						<div className="flex items-center gap-4 md:hidden">
+							<button
+								type="button"
+								aria-expanded={isMobileMenuOpen}
+								aria-controls="mobile-menu"
+								onClick={() => setIsMobileMenuOpen((open) => !open)}
+								className="text-zinc-400 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 rounded-md"
+							>
+								<span className="sr-only">
+									{isMobileMenuOpen ? "Close main menu" : "Open main menu"}
+								</span>
+								{!isMobileMenuOpen ? (
+									<Menu className="h-6 w-6" aria-hidden="true" />
+								) : (
+									<X className="h-6 w-6" aria-hidden="true" />
+								)}
+							</button>
+							<span className="text-lg font-bold text-zinc-100">{activeTab}</span>
+						</div>
 
-							{/* Desktop navigation */}
-							<div className="hidden md:flex items-center justify-center gap-2 lg:gap-4">
-								{navLinks.map((link) => (
-									<Link
-										key={link.path}
-										to={link.path}
-										prefetch="intent"
-										aria-current={location.pathname === link.path ? "page" : undefined}
-										className={getLinkClassName(link.path)}
-										onClick={closeMobileMenu}
-									>
-										<span className="relative z-10 text-sm transition-transform group-hover/btn:scale-105">
-											{link.label}
-										</span>
-									</Link>
-								))}
-							</div>
-							{pseudoHandle ? (
-								<Popover>
-									<PopoverTrigger
-										aria-label="Open profile details"
-										className="inline-flex h-10 w-10 shrink-0 self-center items-center justify-center rounded-full border border-zinc-700/70 bg-zinc-800/60 text-blue-300 hover:bg-zinc-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2"
+						{/* Desktop navigation */}
+						<div className="hidden md:flex items-center justify-center gap-2 lg:gap-4">
+							{navLinks.map((link) => (
+								<Link
+									key={link.path}
+									to={link.path}
+									prefetch="intent"
+									aria-current={location.pathname === link.path ? "page" : undefined}
+									className={getLinkClassName(link.path)}
+									onClick={closeMobileMenu}
+								>
+									<span className="relative z-10 text-sm transition-transform group-hover/btn:scale-105">
+										{link.label}
+									</span>
+								</Link>
+							))}
+						</div>
+						{pseudoHandle ? (
+							<>
+								<button
+									type="button"
+									popoverTarget="profile-details"
+									aria-label="Open profile details"
+									className="inline-flex h-10 w-10 shrink-0 self-center items-center justify-center rounded-full border border-zinc-700/70 bg-zinc-800/60 text-blue-300 hover:bg-zinc-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2"
+								>
+									{discordAvatarUrl && (
+										<img
+											src={discordAvatarUrl}
+											alt={avatarAlt}
+											width={28}
+											height={28}
+											className="h-7 w-7 rounded-full object-cover"
+										/>
+									)}
+								</button>
+								{discordId && (
+									// Native popover: top layer, Escape and outside-click dismissal for free.
+									<div
+										id="profile-details"
+										popover="auto"
+										role="dialog"
+										aria-label="Profile details"
+										className="fixed inset-auto top-[4.5rem] right-2 m-0 w-72 rounded-md border border-zinc-700 bg-zinc-900 p-3 text-zinc-100 shadow-lg shadow-black/40 sm:right-4 lg:right-8"
 									>
 										{discordAvatarUrl && (
 											<img
 												src={discordAvatarUrl}
 												alt={avatarAlt}
-												className="h-7 w-7 rounded-full object-cover"
+												width={40}
+												height={40}
+												loading="lazy"
+												className="mb-3 h-10 w-10 rounded-full border border-zinc-700 object-cover"
 											/>
 										)}
-									</PopoverTrigger>
-									{discordId && (
-										<PopoverContent
-											align="end"
-											sideOffset={8}
-											className="w-72 border border-zinc-700 bg-zinc-900 p-3 text-zinc-100 shadow-lg shadow-black/40 ring-0"
-										>
-											<PopoverTitle className="sr-only">Profile details</PopoverTitle>
-											{discordAvatarUrl && (
-												<img
-													src={discordAvatarUrl}
-													alt={avatarAlt}
-													className="mb-3 h-10 w-10 rounded-full border border-zinc-700 object-cover"
-												/>
-											)}
-											<p className="text-xs uppercase tracking-wide text-zinc-400">Name</p>
-											<p className="mt-1 truncate text-sm font-semibold text-zinc-100">
-												{pseudoHandle}
-											</p>
-											<p className="mt-3 text-xs uppercase tracking-wide text-zinc-400">ID</p>
-											<p className="mt-1 truncate font-mono text-xs text-zinc-200">{discordId}</p>
-										</PopoverContent>
-									)}
-								</Popover>
-							) : (
-								<div className="w-10 md:hidden" />
-							)}
-						</div>
+										<p className="text-xs uppercase tracking-wide text-zinc-400">Name</p>
+										<p className="mt-1 truncate text-sm font-semibold text-zinc-100">
+											{pseudoHandle}
+										</p>
+										<p className="mt-3 text-xs uppercase tracking-wide text-zinc-400">ID</p>
+										<p className="mt-1 truncate font-mono text-xs text-zinc-200">{discordId}</p>
+									</div>
+								)}
+							</>
+						) : (
+							<div className="w-10 md:hidden" />
+						)}
 					</div>
+				</div>
 
-					<CollapsibleContent className="md:hidden fixed top-16 left-0 right-0 bg-zinc-900 border-b border-zinc-800 shadow-lg z-50 duration-200 ease-in-out data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-top-2 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-top-2">
+				{isMobileMenuOpen && (
+					<div
+						id="mobile-menu"
+						className="md:hidden fixed top-16 left-0 right-0 bg-zinc-900 border-b border-zinc-800 shadow-lg z-50 animate-in fade-in-0 slide-in-from-top-2 duration-200"
+					>
 						<div className="space-y-0.5 px-2 pb-3 pt-2">
 							{navLinks.map((link) => (
 								<Link
@@ -182,8 +198,8 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 								</Link>
 							))}
 						</div>
-					</CollapsibleContent>
-				</Collapsible>
+					</div>
+				)}
 			</nav>
 			<main id="main-content" className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 flex-1">
 				<Outlet />

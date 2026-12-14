@@ -65,26 +65,11 @@ const FRAME_DURATION_MS = 700;
 const EMPTY_GAME_URLS: Record<string, string> = {};
 const EMPTY_TIMELAPSE_FRAMES: VotingTimelapseFrame[] = [];
 
-// AIDEV-NOTE: Lazy-load ECharts to keep base bundle smaller; cache promise to avoid re-import churn.
-let echartsPromise: Promise<typeof import("echarts/core")> | null = null;
+// AIDEV-NOTE: ECharts loads only once the chart nears the viewport; the promise is cached.
+let echartsPromise: Promise<typeof import("./echarts-sankey")> | null = null;
 const loadEcharts = () => {
-	if (!echartsPromise) {
-		echartsPromise = Promise.all([
-			import("echarts/core"),
-			import("echarts/charts"),
-			import("echarts/components"),
-			import("echarts/renderers"),
-		]).then(([echartsCore, charts, components, renderers]) => {
-			echartsCore.use([charts.SankeyChart, components.TooltipComponent, renderers.CanvasRenderer]);
-			return echartsCore;
-		});
-	}
+	echartsPromise ??= import("./echarts-sankey");
 	return echartsPromise;
-};
-
-export const prefetchEcharts = () => {
-	if (typeof window === "undefined") return;
-	void loadEcharts();
 };
 
 function buildSankeyData(
@@ -186,6 +171,22 @@ export function VotingResultsChart({
 	const [processedData, setProcessedData] = useState<SankeyProcessedData | null>(null);
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [playIndex, setPlayIndex] = useState(0);
+	const [isNearViewport, setIsNearViewport] = useState(false);
+
+	useEffect(() => {
+		const element = chartRef.current;
+		if (!element) return;
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (!entries.some((entry) => entry.isIntersecting)) return;
+				observer.disconnect();
+				setIsNearViewport(true);
+			},
+			{ rootMargin: "400px 0px" },
+		);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, []);
 
 	const timelapseFrames = timelapse?.frames ?? EMPTY_TIMELAPSE_FRAMES;
 	const hasTimelapse = timelapseFrames.length > 1;
@@ -215,7 +216,7 @@ export function VotingResultsChart({
 		let isActive = true;
 
 		const setupChart = async () => {
-			if (!chartRef.current) return;
+			if (!isNearViewport || !chartRef.current) return;
 
 			const echartsCore = await loadEcharts();
 			if (!isActive || !chartRef.current) return;
@@ -320,7 +321,7 @@ export function VotingResultsChart({
 		return () => {
 			isActive = false;
 		};
-	}, [activeResults, isPlaying, stableGameColors]);
+	}, [activeResults, isNearViewport, isPlaying, stableGameColors]);
 
 	useEffect(() => {
 		if (!isPlaying) return;
