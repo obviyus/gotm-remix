@@ -8,6 +8,7 @@ import { cn } from "~/lib/utils";
 import type { Nomination } from "~/types";
 import { GameCardActions } from "./GameCardActions";
 import { GameCardImage } from "./GameCardImage";
+import { igdbCover } from "~/utils/igdbImage";
 
 interface GameCardProps {
 	game: Nomination;
@@ -141,7 +142,7 @@ export function GameCardFrame({
 	rank,
 	children,
 }: GameCardFrameProps) {
-	const coverUrl = game.gameCover?.replace("t_thumb", "t_cover_big");
+	const coverUrl = igdbCover(game.gameCover, "t_cover_big");
 	const year = game.gameYear;
 
 	// Determine status for highlighting and badges

@@ -9,6 +9,7 @@ import type { Month, Nomination } from "~/types";
 import { categoryWinnerLabel } from "~/utils/categoryLabels";
 import { SITE_NAME, pageMeta } from "~/utils/seo";
 import type { Route } from "./+types/history";
+import { igdbCover } from "~/utils/igdbImage";
 
 export const meta: Route.MetaFunction = () =>
 	pageMeta({
@@ -85,7 +86,11 @@ export default function History({ loaderData }: Route.ComponentProps) {
 			{Object.entries(monthsByYear)
 				.sort(([yearA], [yearB]) => Number(yearB) - Number(yearA))
 				.map(([year, yearMonths]) => (
-					<div key={year} className="mb-10">
+					<div
+						key={year}
+						// Off-screen years skip layout and paint until scrolled near.
+						className="mb-10 [content-visibility:auto] [contain-intrinsic-size:auto_900px]"
+					>
 						<div className="relative mb-6">
 							<div className="absolute inset-0 flex items-center" aria-hidden="true">
 								<div className="w-full border-t border-zinc-700" />
@@ -102,7 +107,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
 								<Link
 									key={month.id}
 									to={`/history/${month.id}`}
-									prefetch="viewport"
+									prefetch="intent"
 									className="group block transition-all duration-200 ease-in-out hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 rounded-lg"
 								>
 									<Card className="h-full border-zinc-800 bg-zinc-900/60 transition-all duration-200 hover:shadow-lg hover:shadow-blue-500/15 hover:border-blue-500/60 backdrop-blur-sm">
@@ -130,7 +135,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
 															<div key={winner.gameId} className="flex items-start space-x-3">
 																{winner.gameCover && (
 																	<img
-																		src={winner.gameCover.replace("/t_thumb/", "/t_cover_big/")}
+																		src={igdbCover(winner.gameCover, "t_cover_small") ?? undefined}
 																		alt={winner.gameName}
 																		width={48}
 																		height={64}
@@ -155,7 +160,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
 															<div key={winner.gameId} className="flex items-start space-x-3">
 																{winner.gameCover && (
 																	<img
-																		src={winner.gameCover}
+																		src={igdbCover(winner.gameCover, "t_cover_small") ?? undefined}
 																		alt={winner.gameName}
 																		width={48}
 																		height={64}
