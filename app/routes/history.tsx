@@ -115,7 +115,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
 											{month.theme && (
 												<Badge
 													variant="secondary"
-													className="w-fit bg-blue-700/30 text-blue-300 hover:bg-blue-700/40"
+													className="w-fit max-w-full whitespace-normal break-words text-left bg-blue-700/30 text-blue-300 hover:bg-blue-700/40"
 												>
 													{month.theme.name}
 												</Badge>

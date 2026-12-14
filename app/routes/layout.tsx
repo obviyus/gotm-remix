@@ -34,6 +34,11 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 
 	const getLinkClassName = (path: string, isMobile = false) => {
 		const isActive = location.pathname === path;
+		if (isMobile) {
+			return `block rounded-lg px-3 py-3 text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
+				isActive ? "bg-blue-600/20 text-white" : "text-zinc-300 hover:bg-zinc-800 hover:text-white"
+			}`;
+		}
 		return `${
 			isMobile ? "block w-full" : "w-20 lg:w-24 xl:w-32 min-w-max"
 		} items-center justify-center gap-2 px-2 lg:px-3 xl:px-4 py-2 text-[0.8rem] md:text-sm font-medium rounded-lg transition-all duration-300 group/btn relative overflow-hidden whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 ${
@@ -123,13 +128,13 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 								<Popover>
 									<PopoverTrigger
 										aria-label="Open profile details"
-										className="inline-flex items-center justify-center rounded-full border border-zinc-700/70 bg-zinc-800/60 p-2 text-blue-300 hover:bg-zinc-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2"
+										className="inline-flex h-10 w-10 shrink-0 self-center items-center justify-center rounded-full border border-zinc-700/70 bg-zinc-800/60 text-blue-300 hover:bg-zinc-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2"
 									>
 										{discordAvatarUrl && (
 											<img
 												src={discordAvatarUrl}
 												alt={avatarAlt}
-												className="h-6 w-6 rounded-full object-cover"
+												className="h-7 w-7 rounded-full object-cover"
 											/>
 										)}
 									</PopoverTrigger>
@@ -163,7 +168,7 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 					</div>
 
 					<CollapsibleContent className="md:hidden fixed top-16 left-0 right-0 bg-zinc-900 border-b border-zinc-800 shadow-lg z-50 duration-200 ease-in-out data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-top-2 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-top-2">
-						<div className="space-y-1 px-2 pb-3 pt-2">
+						<div className="space-y-0.5 px-2 pb-3 pt-2">
 							{navLinks.map((link) => (
 								<Link
 									key={link.path}

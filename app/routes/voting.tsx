@@ -1,7 +1,9 @@
 import { DragDropContext, Draggable, Droppable, type DropResult } from "@hello-pangea/dnd";
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useFetcher } from "react-router";
+import { useFetcher, useRouteLoaderData } from "react-router";
+import StatusPanel from "~/components/StatusPanel";
+import { closedPhase } from "~/utils/closedPhase";
 import GameCard from "~/components/GameCard";
 import PitchesModal from "~/components/PitchesModal";
 import TwoColumnLayout, { Column } from "~/components/TwoColumnLayout";
@@ -266,14 +268,13 @@ function VotingGamesList({
 }
 
 export default function Voting({ loaderData }: Route.ComponentProps) {
+	const layout = useRouteLoaderData<{ monthStatus?: string }>("routes/layout");
 	if (!loaderData) {
+		const closed = closedPhase("voting", layout?.monthStatus);
 		return (
-			<div className="mx-auto max-w-2xl px-4 py-16 text-center sm:py-24">
-				<h1 className="mb-4 text-3xl font-bold text-zinc-200">Voting is closed</h1>
-				<Link to="/" className="text-blue-400 hover:underline">
-					Back to home
-				</Link>
-			</div>
+			<StatusPanel title={closed.title} action={closed.action}>
+				{closed.message}
+			</StatusPanel>
 		);
 	}
 	return <Ballot key={loaderData.monthId} loaderData={loaderData} />;

@@ -409,16 +409,20 @@ export function VotingResultsChart({
 				{hasTimelapse ? (
 					<Button
 						type="button"
-						variant="secondary"
+						variant="outline"
 						size="sm"
+						className="shrink-0"
 						onClick={isPlaying ? handleStop : handlePlay}
 					>
 						{isPlaying ? "Stop playback" : "Play timelapse"}
 					</Button>
 				) : null}
 			</div>
-			<div className="relative h-96 w-full sm:h-112 overflow-x-auto">
-				<div className="min-w-150 h-full">
+			<p className="mb-1 text-xs text-zinc-500 sm:hidden" aria-hidden="true">
+				Swipe to see every round →
+			</p>
+			<div className="relative h-96 w-full overflow-x-auto overscroll-x-contain sm:h-112">
+				<div className="h-full min-w-150 sm:min-w-0">
 					<div ref={chartRef} style={FULL_SIZE_STYLE} />
 					{!processedData && (
 						<div className="absolute inset-0 flex h-full items-center justify-center pointer-events-none">
