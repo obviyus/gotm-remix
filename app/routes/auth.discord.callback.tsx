@@ -1,6 +1,7 @@
 import { redirect } from "react-router";
 import { getEnv } from "~/env.server";
 import { getCurrentMonth } from "~/server/month.server";
+import { syncDiscordUser } from "~/server/users.server";
 import { commitSession, getSession } from "~/sessions";
 import type { Route } from "./+types/auth.discord.callback";
 
@@ -72,7 +73,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
 		}
 
 		const user = await userResponse.json();
-		const currentMonth = await getCurrentMonth();
+		const [currentMonth] = await Promise.all([getCurrentMonth(), syncDiscordUser(user)]);
 		session.set("discordId", user.id);
 		session.set("discordAvatarUrl", getDiscordAvatarUrl(user.id, user.avatar ?? null));
 

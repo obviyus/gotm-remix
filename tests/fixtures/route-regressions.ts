@@ -237,7 +237,12 @@ respond = async (input) => {
 	if (url === "https://discord.com/api/oauth2/token")
 		return Response.json({ access_token: "test-token" });
 	assert.equal(url, "https://discord.com/api/users/@me");
-	return Response.json({ id: "123456789012345678", avatar: null });
+	return Response.json({
+		id: "123456789012345678",
+		username: "patient",
+		global_name: "Patient One",
+		avatar: null,
+	});
 };
 const success = await finish({ code: "valid-code", state: second.state }, second.cookie);
 assert.equal(success.headers.get("Location"), "/voting");
@@ -245,6 +250,16 @@ const signedIn = await getSession(cookie(success));
 assert.equal(signedIn.get("discordId"), "123456789012345678");
 assert.equal(signedIn.get("discordOAuthState"), undefined);
 assert.equal(fetchMock.mock.calls.length, 2);
+assert.deepEqual(
+	{
+		...(
+			await db.execute(
+				"SELECT username, display_name, is_guild_member FROM users WHERE discord_id='123456789012345678'",
+			)
+		).rows[0],
+	},
+	{ username: "patient", display_name: "Patient One", is_guild_member: null },
+);
 const replay = await finish({ code: "valid-code", state: second.state }, cookie(success));
 assert.equal(replay.headers.get("Location"), "/?error=auth_failed");
 assert.equal(fetchMock.mock.calls.length, 2);

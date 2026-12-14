@@ -6,7 +6,7 @@ export const meta: Route.MetaFunction = () =>
 	pageMeta({
 		title: `Privacy | ${SITE_NAME}`,
 		description:
-			"This site stores your Discord account ID, when you nominate, vote or save favourites.",
+			"This site stores your Discord account details and Patient Gamers roles when you sign in.",
 		path: "/privacy",
 	});
 
@@ -20,6 +20,11 @@ export default function Privacy() {
 
 				<p>
 					We use your Discord account ID to keep monthly nominations and votes separate by account.
+				</p>
+				<p className="mt-4">
+					When you sign in, we save your Discord username and display name. We also check whether
+					you are in the Patient Gamers server and save your server nickname, roles and join date.
+					Only site operators can see these details. They update each time you sign in.
 				</p>
 				<p className="mt-4">
 					Your top 10 is saved with your Discord ID until you remove the games. Other players cannot
