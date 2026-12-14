@@ -14,6 +14,24 @@ await db.batch(
 		  position INTEGER NOT NULL,
 		  PRIMARY KEY (discord_id, game_id)
 		)`,
+		`CREATE TABLE IF NOT EXISTS users (
+		  discord_id       TEXT PRIMARY KEY,
+		  username         TEXT NOT NULL,
+		  display_name     TEXT,
+		  is_guild_member  INTEGER,
+		  guild_nickname   TEXT,
+		  guild_role_ids   TEXT,
+		  guild_joined_at  TEXT,
+		  guild_checked_at INTEGER,
+		  created_at       INTEGER NOT NULL DEFAULT (unixepoch()),
+		  updated_at       INTEGER NOT NULL DEFAULT (unixepoch())
+		)`,
+		`CREATE TABLE IF NOT EXISTS discord_roles (
+		  role_id    TEXT PRIMARY KEY,
+		  name       TEXT NOT NULL,
+		  position   INTEGER NOT NULL,
+		  updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+		)`,
 		`CREATE TABLE IF NOT EXISTS igdb_releases (
 		  id INTEGER PRIMARY KEY AUTOINCREMENT,
 		  release_date TEXT NOT NULL,
