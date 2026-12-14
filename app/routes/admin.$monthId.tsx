@@ -479,7 +479,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
 					</div>
 
 					{/* Month Navigation */}
-					<div className="flex items-center justify-between mt-4">
+					<div className="mt-4 flex flex-wrap items-center justify-between gap-2">
 						{(() => {
 							const currentIndex = months.findIndex((m) => m.id === selectedMonth.id);
 							const prev = months[currentIndex + 1];
@@ -509,7 +509,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
 							);
 						})()}
 
-						<div className="flex gap-2">
+						<div className="order-last flex w-full gap-2 sm:order-none sm:w-auto">
 							<Button
 								type="button"
 								onClick={toggleCreateForm}
@@ -795,31 +795,31 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
 									<tr>
 										<th
 											scope="col"
-											className="px-4 py-3 text-left text-xs font-medium text-zinc-400 uppercase tracking-wider"
+											className="px-3 py-3 text-left text-xs font-medium text-zinc-400 uppercase tracking-wider sm:px-4"
 										>
 											Game
 										</th>
 										<th
 											scope="col"
-											className="px-4 py-3 text-left text-xs font-medium text-zinc-400 uppercase tracking-wider"
+											className="hidden px-4 py-3 text-left text-xs font-medium text-zinc-400 uppercase tracking-wider sm:table-cell"
 										>
 											Year
 										</th>
 										<th
 											scope="col"
-											className="px-4 py-3 text-left text-xs font-medium text-zinc-400 uppercase tracking-wider"
+											className="px-3 py-3 text-left text-xs font-medium text-zinc-400 uppercase tracking-wider sm:px-4"
 										>
 											Type
 										</th>
 										<th
 											scope="col"
-											className="px-4 py-3 text-center text-xs font-medium text-zinc-400 uppercase tracking-wider"
+											className="hidden px-4 py-3 text-center text-xs font-medium text-zinc-400 uppercase tracking-wider sm:table-cell"
 										>
 											Pitches
 										</th>
 										<th
 											scope="col"
-											className="px-4 py-3 text-center text-xs font-medium text-zinc-400 uppercase tracking-wider"
+											className="px-3 py-3 text-center text-xs font-medium text-zinc-400 uppercase tracking-wider sm:px-4"
 										>
 											Select
 										</th>
@@ -828,7 +828,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
 								<tbody className="divide-y divide-white/10">
 									{nominations.map((nomination) => (
 										<tr key={nomination.id} className="hover:bg-white/5 transition-colors">
-											<td className="px-4 py-3 whitespace-nowrap">
+											<td className="px-3 py-3 whitespace-nowrap sm:px-4">
 												<div className="flex items-center">
 													{nomination.gameCover && (
 														<img
@@ -840,15 +840,15 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
 															className="h-10 w-10 object-cover rounded-sm mr-3 border border-white/10"
 														/>
 													)}
-													<div className="text-sm font-medium text-zinc-200 truncate max-w-50">
+													<div className="text-sm font-medium text-zinc-200 truncate max-w-24 sm:max-w-50">
 														{nomination.gameName}
 													</div>
 												</div>
 											</td>
-											<td className="px-4 py-3 whitespace-nowrap text-sm text-zinc-400">
+											<td className="hidden px-4 py-3 whitespace-nowrap text-sm text-zinc-400 sm:table-cell">
 												{nomination.gameYear}
 											</td>
-											<td className="px-4 py-3 whitespace-nowrap">
+											<td className="px-3 py-3 whitespace-nowrap sm:px-4">
 												<select
 													value={getNominationCategory(nomination)}
 													onChange={(event) => handleNominationCategoryChange(nomination, event)}
@@ -860,7 +860,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
 													<option value="short">{categoryGameLabel(labels.short)}</option>
 												</select>
 											</td>
-											<td className="px-4 py-3 whitespace-nowrap text-sm text-center">
+											<td className="hidden px-4 py-3 whitespace-nowrap text-sm text-center sm:table-cell">
 												<Button
 													type="button"
 													onClick={() => openPitchesModal(nomination)}

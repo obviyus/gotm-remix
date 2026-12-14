@@ -1,7 +1,7 @@
 import type { Transaction } from "@libsql/client";
 import type { ChangeEvent, FormEvent } from "react";
 import { useEffect, useId, useState } from "react";
-import { Link, useFetcher } from "react-router";
+import { useFetcher } from "react-router";
 import GameCard from "~/components/GameCard";
 import PitchesModal from "~/components/PitchesModal";
 import { Button } from "~/components/ui/button";
@@ -30,6 +30,8 @@ import { findNominationById } from "~/utils/nominations";
 import { readPitchDraft, writePitchDraft } from "~/utils/pitchDrafts";
 import { SITE_NAME, pageMeta } from "~/utils/seo";
 import { shuffle } from "~/utils/shuffle.server";
+import StatusPanel from "~/components/StatusPanel";
+import { closedPhase } from "~/utils/closedPhase";
 import type { Route } from "./+types/nominate";
 
 export const meta: Route.MetaFunction = () =>
@@ -814,84 +816,11 @@ export default function Nominate({ loaderData }: Route.ComponentProps) {
 	}, [nominate.state, nominate.data, pendingSave]);
 
 	if (!monthId || monthStatus !== "nominating") {
+		const closed = closedPhase("nominate", monthStatus);
 		return (
-			<div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 text-center">
-				<h1 className="text-3xl font-bold tracking-tight text-zinc-200 mb-4">
-					Nominations {monthStatus === "over" ? "haven't started" : "are closed"}
-				</h1>
-
-				<div className="bg-black/20 backdrop-blur-sm rounded-lg border border-white/10 p-8 shadow-lg">
-					{monthStatus === "ready" && (
-						<>
-							<p className="text-lg mb-6 text-zinc-200">
-								The month is being set up. Check back soon for nominations!
-							</p>
-							<Link
-								to="/history"
-								prefetch="viewport"
-								className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
-							>
-								Browse Past Months →
-							</Link>
-						</>
-					)}
-					{monthStatus === "voting" && (
-						<>
-							<p className="text-lg mb-6 text-zinc-200">
-								The nomination phase is over, but you can now vote for your favorite games!
-							</p>
-							<Link
-								to="/voting"
-								prefetch="viewport"
-								className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
-							>
-								Go Vote Now →
-							</Link>
-						</>
-					)}
-
-					{monthStatus === "playing" && (
-						<>
-							<p className="text-lg mb-6 text-zinc-200">
-								Games have been selected! Check out what we&#39;re playing this month.
-							</p>
-							<Link
-								to="/"
-								prefetch="viewport"
-								className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
-							>
-								See This Month&#39;s Games →
-							</Link>
-						</>
-					)}
-
-					{monthStatus === "jury" && (
-						<>
-							<p className="text-lg mb-6 text-zinc-200">
-								The jury is currently selecting games from the nominations. Check back soon!
-							</p>
-							<p className="text-zinc-400">
-								Once they&#39;re done, you&#39;ll be able to vote on the selected games.
-							</p>
-						</>
-					)}
-
-					{monthStatus === "over" && (
-						<>
-							<p className="text-lg mb-6 text-zinc-200">
-								The next month&#39;s nominations haven&#39;t started yet. Check back soon!
-							</p>
-							<Link
-								to="/history"
-								prefetch="viewport"
-								className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
-							>
-								Browse Past Months →
-							</Link>
-						</>
-					)}
-				</div>
-			</div>
+			<StatusPanel title={closed.title} action={closed.action}>
+				{closed.message}
+			</StatusPanel>
 		);
 	}
 
@@ -948,31 +877,42 @@ export default function Nominate({ loaderData }: Route.ComponentProps) {
 			)}
 
 			{nominate.data?.error && (
-				<div className="mb-4 p-4 bg-red-100 text-red-700 rounded-lg">{nominate.data.error}</div>
+				<div
+					role="alert"
+					className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-300"
+				>
+					{nominate.data.error}
+				</div>
 			)}
 
 			{nominate.data?.success && (
-				<div className="mb-4 p-4 bg-green-100 text-green-700 rounded-lg">
+				<div
+					role="status"
+					className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-300"
+				>
 					{nominate.data.message}
 				</div>
 			)}
 
 			<div>
 				<div className="mb-4">
-					<h3 className="text-lg font-medium text-zinc-200">Nomination Status:</h3>
-					<ul className="mt-2 space-y-1 text-sm text-zinc-400">
-						<li className="flex items-center">
-							<span className={shortNomination ? "text-emerald-400" : "text-zinc-400"}>
-								{shortNomination ? "✓" : "○"} {categoryGameLabel(labels.short)} (
-								{shortNomination ? "Nominated" : "Available"})
-							</span>
-						</li>
-						<li className="flex items-center">
-							<span className={longNomination ? "text-emerald-400" : "text-zinc-400"}>
-								{longNomination ? "✓" : "○"} {categoryGameLabel(labels.long)} (
-								{longNomination ? "Nominated" : "Available"})
-							</span>
-						</li>
+					<h2 className="sr-only">Your nominations</h2>
+					<ul className="flex flex-wrap gap-2 text-sm">
+						{[
+							{ label: categoryGameLabel(labels.short), done: Boolean(shortNomination) },
+							{ label: categoryGameLabel(labels.long), done: Boolean(longNomination) },
+						].map(({ label, done }) => (
+							<li
+								key={label}
+								className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 ${
+									done
+										? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+										: "border-zinc-700 text-zinc-400"
+								}`}
+							>
+								{done ? "✓" : null} {label} · {done ? "Nominated" : "Open"}
+							</li>
+						))}
 					</ul>
 				</div>
 
@@ -996,13 +936,13 @@ export default function Nominate({ loaderData }: Route.ComponentProps) {
 							value={searchTerm}
 							onChange={handleSearchTermChange}
 							placeholder={searchPlaceholder}
-							className="flex-1 bg-black/20 border-white/10 text-zinc-200 placeholder-zinc-400 focus:border-blue-500 focus:ring-blue-500"
+							className="h-10 flex-1 bg-zinc-800 border-zinc-700 text-zinc-200 placeholder-zinc-400 focus:border-blue-500 focus:ring-blue-500"
 						/>
 						<input type="hidden" name="intent" value="search" />
 						<button
 							type="submit"
 							disabled={!shouldUseLocalSearch && (isSearching || !searchTerm.trim())}
-							className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 text-emerald-200 border border-emerald-400/20 bg-transparent hover:bg-emerald-500/10 hover:border-emerald-400/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:text-emerald-50 disabled:border-emerald-100/20 disabled:hover:bg-transparent"
+							className="inline-flex h-10 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							{searchButtonLabel}
 						</button>
@@ -1144,7 +1084,10 @@ export default function Nominate({ loaderData }: Route.ComponentProps) {
 					</div>
 
 					{dialogError && (
-						<p role="alert" className="mb-4 rounded-lg bg-red-100 p-3 text-sm text-red-700">
+						<p
+							role="alert"
+							className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
+						>
 							{dialogError}
 						</p>
 					)}
@@ -1210,7 +1153,10 @@ export default function Nominate({ loaderData }: Route.ComponentProps) {
 					</div>
 
 					{dialogError && (
-						<p role="alert" className="mb-4 rounded-lg bg-red-100 p-3 text-sm text-red-700">
+						<p
+							role="alert"
+							className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
+						>
 							{dialogError}
 						</p>
 					)}

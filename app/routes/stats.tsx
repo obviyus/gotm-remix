@@ -1509,7 +1509,7 @@ function TopGamesFinalistChart({ data }: { data: TopGamesFinalistStats[] }) {
 				left: "5%",
 				right: "5%",
 				bottom: "15%",
-				top: "15%",
+				top: 48,
 				containLabel: true,
 			},
 			xAxis: [
@@ -1532,9 +1532,8 @@ function TopGamesFinalistChart({ data }: { data: TopGamesFinalistStats[] }) {
 			yAxis: [
 				{
 					type: "value",
-					name: "Number of Nominations",
+					minInterval: 1,
 					axisLabel: { color: "#9ca3b8" },
-					nameTextStyle: { color: "#d1d5db" },
 					splitLine: { lineStyle: { color: "#374151" } },
 					axisLine: { lineStyle: { color: "#4b5563" } },
 				},

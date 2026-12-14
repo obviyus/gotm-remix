@@ -172,13 +172,13 @@ export default function Top({
 						maxLength={120}
 						aria-label="Game title"
 						placeholder="Search IGDB for a game"
-						className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 focus:outline-blue-400"
+						className="h-10 min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 text-sm focus:outline-blue-400"
 					/>
 					<button
 						type="submit"
 						aria-expanded={open && search.state === "idle"}
 						disabled={search.state !== "idle"}
-						className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500"
+						className="h-10 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
 					>
 						{search.state !== "idle" ? "Searching…" : "Search"}
 					</button>
@@ -255,6 +255,7 @@ export default function Top({
 									{(drag) => (
 										<GameCardFrame
 											game={game}
+											rank={index + 1}
 											innerRef={drag.innerRef}
 											draggableProps={drag.draggableProps}
 											dragHandleProps={drag.dragHandleProps ?? undefined}
@@ -264,7 +265,7 @@ export default function Top({
 												disabled={saving}
 												aria-label={`Remove ${game.gameName}`}
 												onClick={() => change("remove", game.id)}
-												className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-400/20 px-4 py-2 text-sm font-medium text-red-500 shadow-sm shadow-red-500/20 transition-colors hover:border-red-400/30 hover:bg-red-500/10 disabled:opacity-50"
+												className="mt-auto inline-flex items-center gap-1.5 self-start rounded-lg border border-zinc-700 px-3 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 disabled:opacity-50"
 											>
 												<Trash2 className="size-4" />
 												Remove

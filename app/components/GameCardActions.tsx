@@ -65,7 +65,7 @@ export function GameCardActions({
 					<button
 						type="button"
 						onClick={isRanked ? onUnrank : onRank}
-						className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 group/btn relative overflow-hidden ${
+						className={`w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap rounded-lg transition-all duration-300 group/btn relative overflow-hidden ${
 							isRanked
 								? "text-red-500 shadow-sm shadow-red-500/20 border border-red-400/20 hover:bg-red-500/10 hover:border-red-400/30 hover:shadow-red-500/40 after:absolute after:inset-0 after:bg-red-400/0 hover:after:bg-red-400/5 after:transition-colors"
 								: "text-emerald-500 shadow-sm shadow-emerald-500/20 border border-emerald-400/20 hover:bg-emerald-500/10 hover:border-emerald-400/30 hover:shadow-emerald-500/40 after:absolute after:inset-0 after:bg-emerald-400/0 hover:after:bg-emerald-400/5 after:transition-colors"
@@ -90,7 +90,7 @@ export function GameCardActions({
 						<button
 							type="button"
 							onClick={onViewPitches}
-							className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg text-zinc-200 bg-zinc-500/10 hover:bg-zinc-500/20 transition-all duration-300 backdrop-blur-sm border border-zinc-500/20 hover:border-zinc-500/30"
+							className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap rounded-lg text-zinc-200 bg-zinc-500/10 hover:bg-zinc-500/20 transition-all duration-300 backdrop-blur-sm border border-zinc-500/20 hover:border-zinc-500/30"
 						>
 							<MessageCircle className="w-4 h-4" />
 							{pitchCount > 0 ? (
@@ -109,7 +109,7 @@ export function GameCardActions({
 				<button
 					type="button"
 					onClick={onViewPitches}
-					className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg text-zinc-200 bg-zinc-500/10 hover:bg-zinc-500/20 transition-all duration-300 backdrop-blur-sm border border-zinc-500/20 hover:border-zinc-500/30"
+					className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap rounded-lg text-zinc-200 bg-zinc-500/10 hover:bg-zinc-500/20 transition-all duration-300 backdrop-blur-sm border border-zinc-500/20 hover:border-zinc-500/30"
 				>
 					<MessageCircle className="w-4 h-4" />
 					{pitchCount > 0 ? (
@@ -129,7 +129,7 @@ export function GameCardActions({
 					disabled={
 						buttonDisabled || (alreadyNominated && isCurrentUserNomination) || isPreviousWinner
 					}
-					className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 group/btn relative overflow-hidden ${
+					className={`w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap rounded-lg transition-all duration-300 group/btn relative overflow-hidden ${
 						isPreviousWinner
 							? "text-amber-500 shadow-sm shadow-amber-500/20 border border-amber-400/20 hover:bg-amber-500/10 hover:border-amber-400/30 hover:shadow-amber-500/40 after:absolute after:inset-0 after:bg-amber-400/0 hover:after:bg-amber-400/5 after:transition-colors"
 							: alreadyNominated && !isCurrentUserNomination
@@ -155,7 +155,7 @@ export function GameCardActions({
 							href={game.gameUrl}
 							target="_blank"
 							rel="noopener noreferrer"
-							className="inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-all duration-300 group/btn relative overflow-hidden text-purple-500 shadow-sm shadow-purple-500/20 border border-purple-400/20 hover:bg-purple-500/10 hover:border-purple-400/30 hover:shadow-purple-500/40 after:absolute after:inset-0 after:bg-purple-400/0 hover:after:bg-purple-400/5 after:transition-colors w-full"
+							className="inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap rounded-lg transition-all duration-300 group/btn relative overflow-hidden text-purple-500 shadow-sm shadow-purple-500/20 border border-purple-400/20 hover:bg-purple-500/10 hover:border-purple-400/30 hover:shadow-purple-500/40 after:absolute after:inset-0 after:bg-purple-400/0 hover:after:bg-purple-400/5 after:transition-colors w-full"
 							title="View on IGDB"
 						>
 							<span className="relative z-10 flex items-center justify-center gap-2 transition-transform group-hover/btn:scale-105">
@@ -170,7 +170,7 @@ export function GameCardActions({
 								<button
 									type="button"
 									onClick={handleEditClick}
-									className="inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-all duration-300 group/btn relative overflow-hidden text-blue-500 shadow-sm shadow-blue-500/20 border border-blue-400/20 hover:bg-blue-500/10 hover:border-blue-400/30 hover:shadow-blue-500/40 after:absolute after:inset-0 after:bg-blue-400/0 hover:after:bg-blue-400/5 after:transition-colors w-full"
+									className="inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap rounded-lg transition-all duration-300 group/btn relative overflow-hidden text-blue-500 shadow-sm shadow-blue-500/20 border border-blue-400/20 hover:bg-blue-500/10 hover:border-blue-400/30 hover:shadow-blue-500/40 after:absolute after:inset-0 after:bg-blue-400/0 hover:after:bg-blue-400/5 after:transition-colors w-full"
 									title={game.pitches.length > 0 ? "Edit pitch" : "Add pitch"}
 								>
 									<span className="relative z-10 flex items-center justify-center gap-2 transition-transform group-hover/btn:scale-105">
@@ -183,7 +183,7 @@ export function GameCardActions({
 								<button
 									type="button"
 									onClick={handleDeleteClick}
-									className="inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-all duration-300 group/btn relative overflow-hidden text-red-500 shadow-sm shadow-red-500/20 border border-red-400/20 hover:bg-red-500/10 hover:border-red-400/30 hover:shadow-red-500/40 after:absolute after:inset-0 after:bg-red-400/0 hover:after:bg-red-400/5 after:transition-colors w-full"
+									className="inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap rounded-lg transition-all duration-300 group/btn relative overflow-hidden text-red-500 shadow-sm shadow-red-500/20 border border-red-400/20 hover:bg-red-500/10 hover:border-red-400/30 hover:shadow-red-500/40 after:absolute after:inset-0 after:bg-red-400/0 hover:after:bg-red-400/5 after:transition-colors w-full"
 									title="Delete nomination"
 								>
 									<span className="relative z-10 flex items-center justify-center gap-2 transition-transform group-hover/btn:scale-105">

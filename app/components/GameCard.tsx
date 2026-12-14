@@ -35,7 +35,7 @@ interface GameCardProps {
 }
 
 const cardVariants = cva(
-	"group relative bg-zinc-900/50 backdrop-blur supports-[backdrop-filter]:bg-zinc-900/20 rounded-xl border-1 hover:border-zinc-700/50 transition-colors duration-200 will-change-transform flex h-52 min-w-0",
+	"group relative bg-zinc-900/50 backdrop-blur supports-[backdrop-filter]:bg-zinc-900/20 rounded-xl border-1 hover:border-zinc-700/50 transition-colors duration-200 will-change-transform @container flex min-w-0",
 	{
 		variants: {
 			status: {
@@ -50,18 +50,21 @@ const cardVariants = cva(
 	},
 );
 
-const titleVariants = cva("text-sm font-medium break-words leading-snug", {
-	variants: {
-		status: {
-			winner: "text-amber-200 font-semibold",
-			jury: "text-blue-200 font-medium",
-			regular: "text-zinc-100",
+const titleVariants = cva(
+	"text-sm font-medium leading-snug line-clamp-3 [overflow-wrap:anywhere]",
+	{
+		variants: {
+			status: {
+				winner: "text-amber-200 font-semibold",
+				jury: "text-blue-200 font-medium",
+				regular: "text-zinc-100",
+			},
+		},
+		defaultVariants: {
+			status: "regular",
 		},
 	},
-	defaultVariants: {
-		status: "regular",
-	},
-});
+);
 
 export default function GameCard({
 	game,
@@ -123,6 +126,8 @@ type GameCardFrameProps = Pick<
 	GameCardProps,
 	"draggableProps" | "dragHandleProps" | "innerRef" | "isWinner" | "isJurySelected"
 > & {
+	/** Position in a personal list, shown on the cover. */
+	rank?: number;
 	game: Pick<Nomination, "gameName" | "gameYear" | "gameCover" | "summary">;
 	children: React.ReactNode;
 };
@@ -133,6 +138,7 @@ export function GameCardFrame({
 	innerRef,
 	isWinner,
 	isJurySelected,
+	rank,
 	children,
 }: GameCardFrameProps) {
 	const coverUrl = game.gameCover?.replace("t_thumb", "t_cover_big");
@@ -149,15 +155,20 @@ export function GameCardFrame({
 			{...dragHandleProps}
 			className={cn(cardVariants({ status }))}
 		>
-			<GameCardImage coverUrl={coverUrl ?? null} gameName={game.gameName} status={status} />
+			<GameCardImage
+				coverUrl={coverUrl ?? null}
+				gameName={game.gameName}
+				status={status}
+				rank={rank}
+			/>
 
-			<div className="flex-1 p-4 flex flex-col gap-3 overflow-hidden min-w-0">
+			<div className="flex-1 p-3 @sm:p-4 flex flex-col gap-3 min-w-0">
 				<div className="min-w-0 space-y-2">
 					<div className="flex justify-between items-start gap-2">
 						<h3 className={cn(titleVariants({ status }))}>{game.gameName}</h3>
 						{year && <p className="text-xs text-zinc-500 flex-shrink-0 font-medium">{year}</p>}
 					</div>
-					{game.summary && <p className="text-base text-zinc-400 line-clamp-3">{game.summary}</p>}
+					{game.summary && <p className="text-sm text-zinc-400 line-clamp-3">{game.summary}</p>}
 				</div>
 
 				{children}

@@ -1,5 +1,13 @@
 import React from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import {
+	isRouteErrorResponse,
+	Links,
+	Meta,
+	Outlet,
+	Scripts,
+	ScrollRestoration,
+} from "react-router";
+import StatusPanel from "~/components/StatusPanel";
 import { loadRequestUser, serverTimings } from "~/route-context.server";
 import { DISCORD_INVITE_URL, SITE_NAME, SITE_URL, absoluteUrl, pageMeta } from "~/utils/seo";
 import type { Route } from "./+types/root";
@@ -66,7 +74,7 @@ const siteSchema = {
 
 export function Layout({ children }: { children: React.ReactNode }) {
 	return (
-		<html lang="en" className="bg-zinc-900 text-zinc-100" style={{ colorScheme: "dark" }}>
+		<html lang="en" className="dark bg-zinc-900 text-zinc-100" style={{ colorScheme: "dark" }}>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -78,7 +86,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 					dangerouslySetInnerHTML={{ __html: JSON.stringify(siteSchema) }}
 				/>
 			</head>
-			<body className="relative prose lg:prose-xl bg-zinc-900 text-zinc-100">
+			<body className="relative bg-zinc-900 text-zinc-100 antialiased">
 				<div className="isolate">{children}</div>
 				<ScrollRestoration />
 				<Scripts />
@@ -89,4 +97,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
 	return <Outlet />;
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+	const notFound = isRouteErrorResponse(error) && error.status === 404;
+	if (!notFound) console.error(error);
+	return (
+		<main className="min-h-screen">
+			<StatusPanel
+				title={notFound ? "Page not found" : "Something went wrong"}
+				action={{ to: "/", label: "Back to GOTM →" }}
+				reloadDocument
+			>
+				{notFound
+					? "That page doesn't exist. It may have moved, or the link is wrong."
+					: "The page failed to load. Try again in a moment."}
+			</StatusPanel>
+		</main>
+	);
 }
