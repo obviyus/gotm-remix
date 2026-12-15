@@ -1,6 +1,33 @@
 import { moveItem } from "~/utils/votingOrder";
 import { db } from "~/server/database.server";
 import { getGameById } from "~/server/igdb.server";
+import globalCache from "~/utils/cache.server";
+import { tallyTopResults, type BallotPick, type TopResults } from "~/utils/topResults";
+
+const RESULTS_TTL = 60 * 1000;
+
+/** Borda count over every saved list; recomputed at most once a minute. */
+export async function getTopResults(): Promise<TopResults> {
+	const cached = globalCache.get<TopResults>("top-results");
+	if (cached) return cached;
+	const { rows } = await db.execute(
+		`SELECT discord_id, game_id, game_name, game_year, game_cover FROM top_picks ORDER BY discord_id, position, game_id`,
+	);
+	const ballots = new Map<string, BallotPick[]>();
+	for (const row of rows) {
+		const ballot = ballots.get(String(row.discord_id)) ?? [];
+		ballot.push({
+			gameId: Number(row.game_id),
+			gameName: String(row.game_name),
+			gameYear: String(row.game_year ?? ""),
+			gameCover: String(row.game_cover ?? ""),
+		});
+		ballots.set(String(row.discord_id), ballot);
+	}
+	const results = tallyTopResults([...ballots.values()]);
+	globalCache.set("top-results", results, RESULTS_TTL);
+	return results;
+}
 
 export async function listPicks(discordId: string) {
 	const { rows } = await db.execute({
