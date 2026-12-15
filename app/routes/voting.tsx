@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { DragDropContext, Draggable, Droppable, type DropResult } from "@hello-pangea/dnd";
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -221,6 +222,7 @@ function VotingGamesList({
 							<div
 								ref={draggableProvided.innerRef}
 								{...draggableProvided.draggableProps}
+								style={draggableProvided.draggableProps.style as CSSProperties}
 								{...draggableProvided.dragHandleProps}
 								className="border-t-2 border-gray-600/60 my-8 relative max-w-3xl mx-auto w-full"
 							>

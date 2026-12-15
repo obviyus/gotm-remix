@@ -22,7 +22,8 @@
 		"@hello-pangea/dnd": "^18.0.1",
 		"@libsql/client": "^0.18.0",
 		"@react-router/node": "^8.3.1",
-		"@resvg/resvg-wasm": "^2.6.2",
+		"@takumi-rs/core": "2.23.2",
+		"@takumi-rs/helpers": "2.23.2",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
 		"echarts": "^6.1.0",
@@ -31,7 +32,6 @@
 		"react": "^19.2.8",
 		"react-dom": "^19.2.8",
 		"react-router": "^8.3.1",
-		"satori": "^0.33.4",
 		"tailwind-merge": "^3.6.0"
 	},
 	"devDependencies": {
