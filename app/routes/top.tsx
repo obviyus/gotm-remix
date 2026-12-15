@@ -1,13 +1,14 @@
 import { moveItem } from "~/utils/votingOrder";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
-import { Trash2 } from "lucide-react";
+import { Check, Download, Link2, Trash2 } from "lucide-react";
 import { GameCardFrame } from "~/components/GameCard";
 import { useRef, useState, useEffect } from "react";
 import { redirect, useFetcher, type ShouldRevalidateFunction } from "react-router";
 import { requestUserContext, timed } from "~/route-context.server";
 import { searchGames } from "~/server/igdb.server";
 import { changePick, listPicks, movePick } from "~/server/top.server";
-import { pageMeta, SITE_NAME } from "~/utils/seo";
+import { pageMeta, SITE_NAME, SITE_URL } from "~/utils/seo";
+import { topImagePath, topSharePath } from "~/utils/topShare";
 import type { Route } from "./+types/top";
 import { igdbCover } from "~/utils/igdbImage";
 
@@ -34,7 +35,11 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 export async function loader({ context }: Route.LoaderArgs) {
 	const user = context.get(requestUserContext);
 	if (!user) throw redirect("/auth/discord?returnTo=/top");
-	return { picks: await listPicks(user.discordId), isAdmin: user.isAdmin };
+	return {
+		picks: await listPicks(user.discordId),
+		isAdmin: user.isAdmin,
+		discordId: user.discordId,
+	};
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
@@ -84,7 +89,7 @@ export async function action({ context, request }: Route.ActionArgs) {
 }
 
 export default function Top({
-	loaderData: { picks: initialPicks, isAdmin },
+	loaderData: { picks: initialPicks, isAdmin, discordId },
 }: Route.ComponentProps) {
 	const input = useRef<HTMLInputElement>(null);
 	const panel = useRef<HTMLDivElement>(null);
@@ -156,6 +161,7 @@ export default function Top({
 				{saving ? "Saving…" : `${picks.length} of 10 saved`}
 				{full && !saving && " · Remove a game to make room."}
 			</div>
+			{picks.length > 0 && <ShareBar discordId={discordId} ids={ordered.map((pick) => pick.id)} />}
 			{!saving && save.data?.error && (
 				<p role="alert" className="mb-3 text-red-300">
 					{save.data.error}
@@ -287,5 +293,38 @@ export default function Top({
 				</Droppable>
 			</DragDropContext>
 		</section>
+	);
+}
+
+function ShareBar({ discordId, ids }: { discordId: string; ids: number[] }) {
+	const [copied, setCopied] = useState(false);
+	useEffect(() => {
+		if (!copied) return;
+		const timer = setTimeout(() => setCopied(false), 2000);
+		return () => clearTimeout(timer);
+	}, [copied]);
+	return (
+		<div className="mb-5 flex flex-wrap gap-2">
+			<button
+				type="button"
+				onClick={() => {
+					void navigator.clipboard
+						.writeText(`${SITE_URL}${topSharePath(discordId)}`)
+						.then(() => setCopied(true));
+				}}
+				className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-500"
+			>
+				{copied ? <Check className="size-4" /> : <Link2 className="size-4" />}
+				<span aria-live="polite">{copied ? "Link copied" : "Copy share link"}</span>
+			</button>
+			<a
+				href={topImagePath(discordId, "download", ids)}
+				download="pg-gotm-top-10.png"
+				className="inline-flex h-10 items-center gap-2 rounded-lg border border-zinc-600 px-4 text-sm font-medium text-zinc-100 hover:bg-zinc-700/60"
+			>
+				<Download className="size-4" />
+				Download PNG
+			</a>
+		</div>
 	);
 }

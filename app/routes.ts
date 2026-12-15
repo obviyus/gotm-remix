@@ -11,6 +11,7 @@ export default [
 		route("voting", "./routes/voting.tsx"),
 		route("nominate", "./routes/nominate.tsx"),
 		route("top", "./routes/top.tsx"),
+		route("top/:discordId", "./routes/top.$discordId.tsx"),
 		route("jury", "./routes/jury.tsx"),
 
 		// History routes
@@ -47,6 +48,10 @@ export default [
 	]),
 
 	route("admin/top.csv", "./routes/top-export.ts"),
+	// Share images for /top/:discordId: the link preview and the download.
+	route("top/:discordId/card.png", "./routes/top.$discordId.image.ts", { id: "top-card" }),
+	route("top/:discordId/top10.png", "./routes/top.$discordId.image.ts", { id: "top-download" }),
+	route("top/:discordId/card.jpg", "./routes/top.$discordId.image.ts", { id: "top-view" }),
 	route("history/:monthId/timelapse", "./routes/history.$monthId.timelapse.ts"),
 
 	// API routes
