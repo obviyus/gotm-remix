@@ -200,26 +200,3 @@ export async function getWinner(monthId: number, short: boolean): Promise<Nomina
 		return null;
 	}
 }
-
-export async function recalculateAllWinners(): Promise<void> {
-	try {
-		// Only recalculate mutable winners while voting is active.
-		const months = await db.execute({
-			sql: `SELECT m.id
-             FROM months m
-             JOIN month_status ms ON m.status_id = ms.id
-             WHERE ms.status = 'voting'
-             ORDER BY m.year DESC, m.month DESC;`,
-			args: [],
-		});
-
-		const recalculationTasks = months.rows.flatMap((month) => [
-			calculateAndStoreWinner(Number(month.id), true),
-			calculateAndStoreWinner(Number(month.id), false),
-		]);
-
-		await Promise.all(recalculationTasks);
-	} catch (error) {
-		console.error("[Winner] Error recalculating all winners:", error);
-	}
-}
