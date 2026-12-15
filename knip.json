@@ -1,14 +1,9 @@
 {
-	"$schema": "https://unpkg.com/knip@5/schema.json",
-	"entry": ["postcss.config.js", "tests/**/*.test.ts"],
-	"project": ["app/**/*.{ts,tsx}", "tests/**/*.test.ts"],
-	"ignore": ["app/components/ui/**", ".react-router/**", "build/**"],
-	"ignoreDependencies": [
-		"@babel/preset-typescript",
-		"babel-plugin-react-compiler",
-		"tw-animate-css",
-		"@fontsource/inter"
-	],
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"entry": ["tests/**/*.test.ts"],
+	"project": ["app/**/*.{ts,tsx,css}", "tests/**/*.test.ts"],
+	"ignore": ["app/components/ui/**"],
+	"ignoreDependencies": ["@fontsource/inter"],
 	"ignoreExportsUsedInFile": {
 		"interface": true,
 		"type": true

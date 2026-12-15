@@ -41,7 +41,7 @@ export type ServerMode = keyof typeof defaultPortByMode;
 type ServerBuildLoader = ServerBuild | (() => ServerBuild | Promise<ServerBuild>);
 type AppResponder = (request: Request) => Response | null | Promise<Response | null>;
 
-export function createLoadContext() {
+function createLoadContext() {
 	return new RouterContextProvider();
 }
 
@@ -131,7 +131,7 @@ export function shouldScheduleProductionJobs(mode: ServerMode) {
 	return mode === "production";
 }
 
-export function handlePingRequest(request: Request) {
+function handlePingRequest(request: Request) {
 	if (new URL(request.url).pathname !== "/ping") {
 		return null;
 	}
@@ -153,7 +153,7 @@ export function handlePingRequest(request: Request) {
 	});
 }
 
-export async function handleStaticAssetRequest(request: Request) {
+async function handleStaticAssetRequest(request: Request) {
 	const relativePath = getStaticAssetPath(new URL(request.url).pathname);
 
 	if (!relativePath) {
