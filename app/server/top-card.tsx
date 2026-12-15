@@ -2,11 +2,9 @@
 // Takumi paints like a browser: positioned boxes go above in-flow ones, so the
 // soft light layers (backdrop orbs, podium halos) sit at zIndex -1.
 
-export const TOP_CARD_WIDTH = 1080;
-export const TOP_CARD_HEIGHT = 1350;
-// Open Graph size, for link previews of a shared list.
-export const TOP_CARD_WIDE_WIDTH = 1200;
-export const TOP_CARD_WIDE_HEIGHT = 630;
+// Open Graph size: the link preview and the download are the same image.
+export const TOP_CARD_WIDTH = 1200;
+export const TOP_CARD_HEIGHT = 630;
 
 export interface TopCardPick {
 	name: string;
@@ -24,12 +22,6 @@ export interface TopCardProps {
 const FALLBACK_PALETTE: [string, string, string] = ["59, 130, 246", "139, 92, 246", "59, 130, 246"];
 
 const ORBS = [
-	{ x: -320, y: -380, size: 1100, alpha: 0.55 },
-	{ x: 420, y: -300, size: 1000, alpha: 0.45 },
-	{ x: 40, y: 220, size: 1000, alpha: 0.3 },
-];
-
-const WIDE_ORBS = [
 	{ x: -380, y: -420, size: 1000, alpha: 0.6 },
 	{ x: 520, y: -520, size: 900, alpha: 0.25 },
 	{ x: -200, y: 160, size: 900, alpha: 0.35 },
@@ -70,12 +62,7 @@ interface SpotSize {
 	year: number;
 }
 
-const PORTRAIT_SPOTS: Record<"big" | "side", SpotSize> = {
-	big: { cover: 340, frame: 4, radius: 18, badge: 64, gap: 14, title: 28, lines: 2, year: 20 },
-	side: { cover: 272, frame: 4, radius: 18, badge: 54, gap: 14, title: 23, lines: 2, year: 18 },
-};
-
-const WIDE_SPOTS: Record<"big" | "side", SpotSize> = {
+const SPOTS: Record<"big" | "side", SpotSize> = {
 	big: { cover: 240, frame: 3, radius: 13, badge: 40, gap: 10, title: 20, lines: 1, year: 15 },
 	side: { cover: 180, frame: 3, radius: 10, badge: 40, gap: 10, title: 16, lines: 1, year: 15 },
 };
@@ -109,10 +96,10 @@ function Glow({
 	);
 }
 
-function backdrop(palette: TopCardProps["palette"], wide: boolean) {
+function backdrop(palette: TopCardProps["palette"]) {
 	return [
 		...(palette ?? FALLBACK_PALETTE).map((rgb, i) => (
-			<Glow key={`orb-${i}`} rgb={rgb} {...(wide ? WIDE_ORBS : ORBS)[i]} />
+			<Glow key={`orb-${i}`} rgb={rgb} {...ORBS[i]} />
 		)),
 		<div
 			key="shade"
@@ -124,9 +111,8 @@ function backdrop(palette: TopCardProps["palette"], wide: boolean) {
 				left: 0,
 				width: "100%",
 				height: "100%",
-				backgroundImage: wide
-					? "linear-gradient(90deg, rgba(9,9,11,0.1) 0%, rgba(9,9,11,0.45) 45%, rgba(9,9,11,0.88) 100%)"
-					: "linear-gradient(180deg, rgba(9,9,11,0) 0%, rgba(9,9,11,0.35) 45%, #09090b 78%)",
+				backgroundImage:
+					"linear-gradient(90deg, rgba(9,9,11,0.1) 0%, rgba(9,9,11,0.45) 45%, rgba(9,9,11,0.88) 100%)",
 			}}
 		/>,
 	];
@@ -390,31 +376,6 @@ function ListRow({ pick, rank, compact }: { pick: TopCardPick; rank: number; com
 	);
 }
 
-function RunnerUp({ pick, rank }: { pick: TopCardPick; rank: number }) {
-	const width = 126;
-	return (
-		<div style={{ display: "flex", flexDirection: "column", alignItems: "center", width }}>
-			<div
-				style={{ display: "flex", borderRadius: 13, border: "1px solid rgba(255,255,255,0.14)" }}
-			>
-				<Cover pick={pick} width={width} height={Math.round(width * (4 / 3))} radius={12} />
-			</div>
-			<RankBadge
-				rank={rank}
-				size={32}
-				background="linear-gradient(160deg, #3f3f46, #18181b)"
-				ink="#f4f4f5"
-				edge="rgba(255,255,255,0.18)"
-			/>
-			<div style={{ display: "flex", marginTop: 8, width }}>
-				<Title size={16} lines={2}>
-					{pick.name}
-				</Title>
-			</div>
-		</div>
-	);
-}
-
 const frame = {
 	display: "flex",
 	position: "relative",
@@ -429,15 +390,15 @@ const frame = {
 } as const;
 
 /**
- * Landscape (Open Graph) layout:
+ * Layout, 1200×630 (Open Graph):
  * 40 margin + 646 podium column + 46 gutter + 428 list + 40 margin = 1200.
  * Left: title and podium centred vertically, 40 apart. Right: 36 + 7 × 80 rows + 34 = 630.
  */
-export function TopCardWide({ picks, palette }: TopCardProps) {
+export function TopCard({ picks, palette }: TopCardProps) {
 	const rest = picks.slice(3, 10);
 	return (
 		<div style={frame}>
-			{backdrop(palette, true)}
+			{backdrop(palette)}
 			<div
 				style={{
 					display: "flex",
@@ -450,7 +411,7 @@ export function TopCardWide({ picks, palette }: TopCardProps) {
 				}}
 			>
 				<Header picks={picks} size={52} />
-				<Podium picks={picks} size={WIDE_SPOTS} gap={14} />
+				<Podium picks={picks} size={SPOTS} gap={14} />
 			</div>
 			{rest.length ? (
 				<div
@@ -466,29 +427,6 @@ export function TopCardWide({ picks, palette }: TopCardProps) {
 				>
 					{rest.map((pick, i) => (
 						<ListRow key={i} pick={pick} rank={i + 4} compact={rest.length > 3} />
-					))}
-				</div>
-			) : null}
-		</div>
-	);
-}
-
-/** Portrait (download) layout, 1080×1350. */
-export function TopCard({ picks, palette }: TopCardProps) {
-	const rest = picks.slice(3, 10);
-	return (
-		<div
-			style={{ ...frame, flexDirection: "column", alignItems: "center", justifyContent: "center" }}
-		>
-			{backdrop(palette, false)}
-			<Header picks={picks} size={88} />
-			<div style={{ display: "flex", marginTop: 80 }}>
-				<Podium picks={picks} size={PORTRAIT_SPOTS} gap={42} />
-			</div>
-			{rest.length ? (
-				<div style={{ display: "flex", gap: 14, justifyContent: "center", marginTop: 60 }}>
-					{rest.map((pick, i) => (
-						<RunnerUp key={i} pick={pick} rank={i + 4} />
 					))}
 				</div>
 			) : null}

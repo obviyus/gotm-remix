@@ -15,6 +15,19 @@ export async function listPicks(discordId: string) {
 	}));
 }
 
+/** A list as others see it, with the name the owner goes by on the server. */
+export async function getSharedTop(discordId: string) {
+	const [picks, { rows }] = await Promise.all([
+		listPicks(discordId),
+		db.execute({
+			sql: "SELECT COALESCE(guild_nickname, display_name, username) AS name FROM users WHERE discord_id = ?",
+			args: [discordId],
+		}),
+	]);
+	const name = rows[0]?.name;
+	return { picks, name: name ? String(name) : null };
+}
+
 export async function changePick(discordId: string, intent: "add" | "remove", id: number) {
 	if (intent === "remove") {
 		await db.execute({

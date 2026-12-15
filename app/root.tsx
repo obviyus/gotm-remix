@@ -6,6 +6,7 @@ import {
 	Outlet,
 	Scripts,
 	ScrollRestoration,
+	useMatches,
 } from "react-router";
 import StatusPanel from "~/components/StatusPanel";
 import { loadRequestUser, serverTimings } from "~/route-context.server";
@@ -73,12 +74,18 @@ const siteSchema = {
 };
 
 export function Layout({ children }: { children: React.ReactNode }) {
+	// A route can set handle.themeColor; Discord uses it for the embed's side bar.
+	const themeColor =
+		useMatches()
+			.map((match) => (match.handle as { themeColor?: string } | undefined)?.themeColor)
+			.filter(Boolean)
+			.at(-1) ?? "#18181B";
 	return (
 		<html lang="en" className="dark bg-zinc-900 text-zinc-100" style={{ colorScheme: "dark" }}>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
-				<meta name="theme-color" content="#18181B" />
+				<meta name="theme-color" content={themeColor} />
 				<Meta />
 				<Links />
 				<script
