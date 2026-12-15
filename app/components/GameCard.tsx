@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import React from "react";
 import type {
 	DraggableProvidedDraggableProps,
@@ -153,6 +154,7 @@ export function GameCardFrame({
 		<div
 			ref={innerRef}
 			{...draggableProps}
+			style={draggableProps?.style as CSSProperties}
 			{...dragHandleProps}
 			className={cn(cardVariants({ status }))}
 		>
