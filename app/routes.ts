@@ -13,6 +13,7 @@ export default [
 		route("top", "./routes/top.tsx"),
 		// Unlisted community results; static, so it wins over :discordId.
 		route("top/results", "./routes/top.results.tsx"),
+		route("top/twins", "./routes/top.twins.tsx"),
 		route("top/:discordId", "./routes/top.$discordId.tsx"),
 		route("jury", "./routes/jury.tsx"),
 
