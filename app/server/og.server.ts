@@ -12,10 +12,16 @@ const FONT_WEIGHTS = [400, 600, 700, 800, 900] as const;
 const fontPath = (weight: number) =>
 	`node_modules/@fontsource/inter/files/inter-latin-${weight}-normal.woff2`;
 
+// The /top/twins display face; public/ ships in the runtime image.
+const DISPLAY_FONTS = [
+	"public/fonts/bricolage-latin.woff2",
+	"public/fonts/bricolage-latin-ext.woff2",
+];
+
 async function loadRenderer() {
 	const renderer = new Renderer();
-	await Promise.all(
-		FONT_WEIGHTS.map(async (weight) =>
+	await Promise.all([
+		...FONT_WEIGHTS.map(async (weight) =>
 			renderer.registerFont({
 				name: "Inter",
 				weight,
@@ -23,7 +29,13 @@ async function loadRenderer() {
 				data: await Bun.file(fontPath(weight)).arrayBuffer(),
 			}),
 		),
-	);
+		...DISPLAY_FONTS.map(async (path) =>
+			renderer.registerFont({
+				name: "Bricolage Grotesque",
+				data: await Bun.file(path).arrayBuffer(),
+			}),
+		),
+	]);
 	return renderer;
 }
 

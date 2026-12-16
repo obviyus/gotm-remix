@@ -3,7 +3,7 @@ import { db } from "~/server/database.server";
 import { getGameById } from "~/server/igdb.server";
 import globalCache from "~/utils/cache.server";
 import { tallyTopResults, type BallotPick, type TopResults } from "~/utils/topResults";
-import type { Voter } from "~/utils/topTwins";
+import { canMatch, findTwins, type Voter } from "~/utils/topTwins";
 
 const RESULTS_TTL = 60 * 1000;
 
@@ -145,4 +145,20 @@ export async function movePick(discordId: string, expected: number[], from: numb
 	} finally {
 		transaction.close();
 	}
+}
+
+/** The signed-in voter's twin and next closest lists; nobody else's pairings. */
+export async function getMyTwins(discordId: string) {
+	const everyone = await getVoters();
+	const me = everyone.find((v) => v.id === discordId);
+	if (!me || !canMatch(me)) return { state: "too-few" as const, saved: me?.picks.length ?? 0 };
+	const voters = everyone.filter(canMatch);
+	const [twin, ...others] = findTwins(voters, me.id, 11) ?? [];
+	if (!twin) return { state: "no-match" as const };
+	return {
+		state: "matched" as const,
+		me: { name: me.name, picks: me.picks.slice(0, 10), size: Math.min(me.picks.length, 10) },
+		twin: { ...twin, picks: voters.find((v) => v.id === twin.id)!.picks.slice(0, 10) },
+		others,
+	};
 }
