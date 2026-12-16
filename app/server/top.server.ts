@@ -3,6 +3,7 @@ import { db } from "~/server/database.server";
 import { getGameById } from "~/server/igdb.server";
 import globalCache from "~/utils/cache.server";
 import { tallyTopResults, type BallotPick, type TopResults } from "~/utils/topResults";
+import type { Voter } from "~/utils/topTwins";
 
 const RESULTS_TTL = 60 * 1000;
 
@@ -27,6 +28,37 @@ export async function getTopResults(): Promise<TopResults> {
 	const results = tallyTopResults([...ballots.values()]);
 	globalCache.set("top-results", results, RESULTS_TTL);
 	return results;
+}
+
+/** Every saved list with its owner's server name; cached for a minute. */
+export async function getVoters(): Promise<Voter[]> {
+	const cached = globalCache.get<Voter[]>("top-voters");
+	if (cached) return cached;
+	const { rows } = await db.execute(
+		`SELECT p.discord_id, COALESCE(u.guild_nickname, u.display_name, u.username) AS name,
+		        p.game_id, p.game_name, p.game_year, p.game_cover
+		 FROM top_picks p LEFT JOIN users u ON u.discord_id = p.discord_id
+		 ORDER BY p.discord_id, p.position, p.game_id`,
+	);
+	const voters = new Map<string, Voter>();
+	for (const row of rows) {
+		const id = String(row.discord_id);
+		const voter = voters.get(id) ?? {
+			id,
+			name: row.name ? String(row.name) : "A voter",
+			picks: [],
+		};
+		voter.picks.push({
+			gameId: Number(row.game_id),
+			gameName: String(row.game_name),
+			gameYear: String(row.game_year ?? ""),
+			gameCover: String(row.game_cover ?? ""),
+		});
+		voters.set(id, voter);
+	}
+	const list = [...voters.values()];
+	globalCache.set("top-voters", list, RESULTS_TTL);
+	return list;
 }
 
 export async function listPicks(discordId: string) {
