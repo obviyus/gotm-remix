@@ -5,6 +5,11 @@
 
 import { pointsFor, type BallotPick } from "~/utils/topResults";
 
+/** Lists shorter than this are too thin to match on. */
+export const MIN_TWIN_PICKS = 5;
+
+export const canMatch = (voter: Voter) => voter.picks.length >= MIN_TWIN_PICKS;
+
 export interface Voter {
 	id: string;
 	name: string;

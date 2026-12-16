@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { findTwins, matchTwins, type Voter } from "~/utils/topTwins";
+import { canMatch, findTwins, matchTwins, type Voter } from "~/utils/topTwins";
 
 const voter = (id: string, games: number[]): Voter => ({
 	id,
@@ -54,5 +54,12 @@ describe("matchTwins", () => {
 		const [rev] = findTwins([voter("a", top), voter("b", flipped)], "a")!;
 		expect(same.score).toBe(100);
 		expect(rev.score).toBeLessThan(same.score);
+	});
+});
+
+describe("canMatch", () => {
+	test("needs at least five picks", () => {
+		expect(canMatch(voter("a", [1, 2, 3, 4]))).toBe(false);
+		expect(canMatch(voter("a", [1, 2, 3, 4, 5]))).toBe(true);
 	});
 });

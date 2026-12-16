@@ -1,9 +1,10 @@
 import { moveItem } from "~/utils/votingOrder";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
-import { Check, Download, Link2, Trash2 } from "lucide-react";
+import { Check, Download, Link2, Trash2, Users } from "lucide-react";
+import { MIN_TWIN_PICKS } from "~/utils/topTwins";
 import { GameCardFrame } from "~/components/GameCard";
 import { useRef, useState, useEffect } from "react";
-import { redirect, useFetcher, type ShouldRevalidateFunction } from "react-router";
+import { Link, redirect, useFetcher, type ShouldRevalidateFunction } from "react-router";
 import { requestUserContext, timed } from "~/route-context.server";
 import { searchGames } from "~/server/igdb.server";
 import { changePick, listPicks, movePick } from "~/server/top.server";
@@ -325,6 +326,21 @@ function ShareBar({ discordId, ids }: { discordId: string; ids: number[] }) {
 				<Download className="size-4" />
 				Download PNG
 			</a>
+			{ids.length >= MIN_TWIN_PICKS ? (
+				<Link
+					to="/top/twins"
+					prefetch="intent"
+					className="inline-flex h-10 items-center gap-2 rounded-lg border border-zinc-600 px-4 text-sm font-medium text-zinc-100 hover:bg-zinc-700/60"
+				>
+					<Users className="size-4" />
+					My twin
+				</Link>
+			) : (
+				<p className="flex h-10 items-center text-sm text-zinc-400">
+					Add {MIN_TWIN_PICKS - ids.length} more{" "}
+					{MIN_TWIN_PICKS - ids.length === 1 ? "game" : "games"} to find your twin.
+				</p>
+			)}
 		</div>
 	);
 }

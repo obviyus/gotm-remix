@@ -3,240 +3,275 @@ import { requestUserContext } from "~/route-context.server";
 import { getVoters } from "~/server/top.server";
 import { igdbCover } from "~/utils/igdbImage";
 import { pageMeta, SITE_NAME } from "~/utils/seo";
-import { findTwins, matchTwins, type Match } from "~/utils/topTwins";
+import type { BallotPick } from "~/utils/topResults";
+import { canMatch, findTwins, matchTwins, MIN_TWIN_PICKS, type Match } from "~/utils/topTwins";
 import type { Route } from "./+types/top.twins";
 
-// Unlisted, like /top/results.
+// Reached from the "My twin" button on /top; not in menus or search.
 export const meta: Route.MetaFunction = () =>
 	pageMeta({
-		title: `GOTM twins | ${SITE_NAME}`,
+		title: `My twin | ${SITE_NAME}`,
 		description: "Who in PatientGamers has the top 10 most like yours.",
 		path: "/top/twins",
 		noIndex: true,
 	});
 
+export const links: Route.LinksFunction = () => [
+	{
+		rel: "preload",
+		href: "/fonts/bricolage-latin.woff2",
+		as: "font",
+		type: "font/woff2",
+		crossOrigin: "anonymous",
+	},
+];
+
 export async function loader({ context }: Route.LoaderArgs) {
 	const user = context.get(requestUserContext);
-	const voters = await getVoters();
-	const results = matchTwins(voters);
-	const myGroup = user
-		? (results.groups.find((g) => g.members.some((m) => m.id === user.discordId)) ?? null)
-		: null;
+	const voters = (await getVoters()).filter(canMatch);
+	const all = matchTwins(voters);
+	const groups = all.groups.map((g) => ({
+		...g,
+		sizes: g.members.map((m) => Math.min(voters.find((v) => v.id === m.id)?.picks.length ?? 0, 10)),
+	}));
+	if (!user) return { state: "signed-out" as const, groups, alone: all.alone, myId: null };
+
+	const me = voters.find((v) => v.id === user.discordId);
+	if (!me) {
+		const saved = (await getVoters()).find((v) => v.id === user.discordId)?.picks.length ?? 0;
+		return { state: "too-few" as const, saved, groups, alone: all.alone, myId: user.discordId };
+	}
+	const match = findTwins(voters, me.id, 1)?.[0];
+	const twin = match && voters.find((v) => v.id === match.members[1].id);
+	if (!match || !twin) return { state: "no-match" as const, groups, alone: all.alone, myId: me.id };
 	return {
-		...results,
-		me: user ? (voters.find((v) => v.id === user.discordId)?.name ?? null) : null,
-		signedIn: Boolean(user),
-		myId: user?.discordId ?? null,
-		myTwins: user ? findTwins(voters, user.discordId) : null,
-		myGroup,
+		state: "matched" as const,
+		me: { name: me.name, picks: me.picks },
+		twin: { name: twin.name, picks: twin.picks },
+		match,
+		groups,
+		alone: all.alone,
+		myId: me.id,
 	};
 }
 
-const initials = (name: string) =>
-	name
-		.replace(/[^\p{L}\p{N} ]/gu, "")
-		.split(/\s+/)
-		.filter(Boolean)
-		.slice(0, 2)
-		.map((w) => Array.from(w)[0]?.toUpperCase())
-		.join("") || "?";
+const P1 = "#ff6b8b";
+const P2 = "#5ee0b0";
+const ROW = 48;
+const DISPLAY = { fontFamily: "'Bricolage Grotesque', system-ui, sans-serif" };
 
-const hue = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-
-function Avatar({
-	id,
-	name,
-	size = "size-10 text-sm",
-}: {
-	id: string;
-	name: string;
-	size?: string;
-}) {
+function Gradient() {
 	return (
-		<span
-			className={`flex shrink-0 items-center justify-center rounded-full font-bold text-white ring-2 ring-zinc-950 ${size}`}
-			style={{
-				background: `linear-gradient(135deg, hsl(${hue(id)} 70% 55%), hsl(${hue(id) + 40} 70% 35%))`,
-			}}
-			title={name}
-		>
-			{initials(name)}
-		</span>
+		<svg width="0" height="0" className="absolute" aria-hidden>
+			<defs>
+				<linearGradient id="p1p2" x1="0" x2="1">
+					<stop offset="0" stopColor={P1} />
+					<stop offset="1" stopColor={P2} />
+				</linearGradient>
+			</defs>
+		</svg>
 	);
 }
 
-function Covers({ match, size }: { match: Match; size: "lg" | "sm" }) {
-	const dims = size === "lg" ? "h-[88px] w-[66px]" : "h-14 w-[42px]";
+function Column({
+	picks,
+	shared,
+	side,
+}: {
+	picks: BallotPick[];
+	shared: Set<number>;
+	side: "left" | "right";
+}) {
 	return (
-		<ul className="flex flex-wrap gap-2">
-			{match.shared.map((game) => {
-				const cover = igdbCover(game.gameCover, size === "lg" ? "t_cover_big" : "t_cover_small");
+		<ol className="flex min-w-0 flex-col">
+			{picks.slice(0, 10).map((p, i) => {
+				const on = shared.has(p.gameId);
+				const src = igdbCover(p.gameCover, "t_cover_small");
 				return (
-					<li key={game.gameId} className="group relative" title={game.gameName}>
-						{cover ? (
+					<li
+						key={p.gameId}
+						className={`flex items-center gap-2.5 ${side === "right" ? "flex-row-reverse text-right" : ""} ${on ? "" : "opacity-35"}`}
+						style={{ height: ROW }}
+					>
+						<span
+							className="w-5 shrink-0 text-center text-sm font-bold tabular-nums"
+							style={{ color: on ? (side === "left" ? P1 : P2) : "#71717a" }}
+						>
+							{i + 1}
+						</span>
+						{src ? (
 							<img
-								src={cover}
-								alt={game.gameName}
-								loading="lazy"
-								className={`${dims} rounded-md object-cover`}
+								src={src}
+								alt=""
+								width={30}
+								height={40}
+								className="h-10 w-[30px] shrink-0 rounded-[3px] object-cover"
 							/>
-						) : (
-							<span className={`${dims} flex items-center rounded-md bg-zinc-800 p-1 text-[10px]`}>
-								{game.gameName}
-							</span>
-						)}
-						<span className="absolute inset-x-0 bottom-0 flex justify-center gap-0.5 rounded-b-md bg-black/75 py-0.5 text-[10px] font-semibold tabular-nums text-zinc-200">
-							{game.ranks.map((r, i) => (r ? <span key={i}>#{r}</span> : null))}
+						) : null}
+						<span
+							className={`min-w-0 truncate text-[13px] leading-tight sm:text-[15px] ${on ? "font-semibold text-white" : "text-zinc-300"}`}
+						>
+							{p.gameName}
 						</span>
 					</li>
 				);
 			})}
-		</ul>
+		</ol>
 	);
 }
 
-function TwinHero({ twin, me, myId }: { twin: Match; me: string; myId: string }) {
-	const other = twin.members.find((m) => m.id !== myId)!;
+/** Rank-to-rank lines between two or more lists, as a small glyph. */
+function MiniLadder({ group, sizes }: { group: Match; sizes: number[] }) {
+	const cols = group.members.length;
+	const gap = Math.min(26, 40 / (cols - 1));
+	const w = 18 + (cols - 1) * gap;
+	const y = (rank: number) => 3 + (rank - 1) * 3.6;
+	const x = (c: number) => 9 + c * gap;
 	return (
-		<div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-fuchsia-600 via-violet-700 to-blue-800 p-6 sm:p-8">
-			<div
-				className="absolute -right-16 -top-16 size-64 rounded-full bg-white/10 blur-2xl"
-				aria-hidden
-			/>
-			<p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">
-				Your GOTM twin
-			</p>
-			<div className="mt-5 flex items-center">
-				<Avatar id={myId} name={me} size="size-12 text-base sm:size-16 sm:text-xl" />
-				<span className="-ml-3">
-					<Avatar id={other.id} name={other.name} size="size-12 text-base sm:size-16 sm:text-xl" />
-				</span>
-				<div className="ml-4 min-w-0">
-					<h2 className="break-words text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
-						{other.name}
-					</h2>
-					<p className="text-white/80">
-						<b className="text-white">{twin.score}% match</b> · {twin.sharedCount} shared{" "}
-						{twin.sharedCount === 1 ? "game" : "games"}
-					</p>
-				</div>
-			</div>
-			<div className="mt-6">
-				<Covers match={twin} size="lg" />
-			</div>
-			<p className="mt-4 text-xs text-white/60">
-				Labels: your rank, then theirs. The % weighs a shared #1 above a shared #10.
-			</p>
+		<svg width={w} height={40} viewBox={`0 0 ${w} 40`} aria-hidden>
+			{group.members.map((_, c) =>
+				Array.from({ length: 10 }, (_, i) => (
+					<circle
+						key={`${c}-${i}`}
+						cx={x(c)}
+						cy={y(i + 1)}
+						r={1.2}
+						fill={i < sizes[c] ? "#52525b" : "#27272a"}
+					/>
+				)),
+			)}
+			{group.shared.map((game) => (
+				<polyline
+					key={game.gameId}
+					points={game.ranks
+						.map((r, c) => (r ? `${x(c)},${y(r)}` : null))
+						.filter(Boolean)
+						.join(" ")}
+					fill="none"
+					stroke="url(#p1p2)"
+					strokeWidth={1.6}
+					strokeLinecap="round"
+				/>
+			))}
+		</svg>
+	);
+}
+
+function Nudge({ children }: { children: React.ReactNode }) {
+	return (
+		<div className="py-10 text-center">
+			<p className="text-lg text-zinc-300">{children}</p>
+			<Link
+				to="/top"
+				className="mt-4 inline-flex h-10 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-500"
+			>
+				Edit my top 10
+			</Link>
 		</div>
 	);
 }
 
-function GroupRow({ group, mine }: { group: Match; mine: boolean }) {
-	const poly = group.members.length > 2;
-	return (
-		<li
-			className={`rounded-xl border p-4 ${mine ? "border-fuchsia-500/60 bg-fuchsia-500/10" : "border-zinc-800 bg-zinc-900/60"}`}
-		>
-			<div className="flex flex-wrap items-center gap-3">
-				<div className="flex">
-					{group.members.map((m, i) => (
-						<span key={m.id} className={i ? "-ml-2" : ""}>
-							<Avatar id={m.id} name={m.name} size="size-9 text-xs" />
-						</span>
-					))}
-				</div>
-				<div className="min-w-0 flex-1">
-					<p className="font-semibold leading-tight">
-						{group.members.map((m) => m.name).join(poly ? ", " : " & ")}
-					</p>
-					<p className="mt-0.5 text-xs text-zinc-400">
-						{poly && (
-							<span className="mr-2 rounded bg-pink-500/20 px-1.5 py-0.5 font-semibold text-pink-300">
-								Polycule
-							</span>
-						)}
-						{group.sharedCount} shared · {group.score}% match
-						{mine && <span className="ml-2 font-semibold text-fuchsia-300">← you</span>}
-					</p>
-				</div>
-				<Covers match={group} size="sm" />
-			</div>
-		</li>
-	);
-}
-
 export default function TopTwins({ loaderData }: Route.ComponentProps) {
-	const { voters, groups, alone, me, myId, myTwins, myGroup, signedIn } = loaderData;
-	const twin = myTwins?.[0];
-	const polycules = groups.filter((g) => g.members.length > 2).length;
+	const data = loaderData;
+	const { groups, alone, myId } = data;
 
 	return (
-		<section className="mx-auto max-w-3xl space-y-10 py-8">
-			<header>
-				<p className="text-sm font-semibold uppercase tracking-widest text-fuchsia-300">
-					PatientGamers · Top 10 twins
-				</p>
-				<h1 className="mt-2 text-4xl font-extrabold tracking-tight">Who voted most like you?</h1>
-				<p className="mt-3 max-w-prose text-zinc-400">
-					Everyone with a saved top 10 gets paired with whoever shares the most games with them,
-					biggest overlap first. If several people tie, they all go together.
-				</p>
-			</header>
+		<section className="mx-auto max-w-4xl py-8" style={DISPLAY}>
+			<Gradient />
 
-			{twin && me && myId ? (
-				<div className="space-y-3">
-					<TwinHero twin={twin} me={me} myId={myId} />
-					{myTwins.length > 1 && (
-						<p className="text-sm text-zinc-400">
-							Runners-up:{" "}
-							{myTwins.slice(1).map((t, i) => {
-								const other = t.members.find((m) => m.id !== myId)!;
+			{data.state === "matched" ? (
+				<>
+					<h1 className="text-center text-[clamp(2.25rem,6vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.03em]">
+						<span style={{ color: P1 }}>{data.me.name}</span>
+						<span className="mx-3 font-light text-zinc-600">×</span>
+						<span style={{ color: P2 }}>{data.twin.name}</span>
+					</h1>
+					<p className="mt-4 text-center text-lg text-zinc-400">
+						{data.match.sharedCount} games in common, {data.match.score}% match
+					</p>
+
+					<div className="mt-10 grid grid-cols-[minmax(0,1fr)_36px_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_140px_minmax(0,1fr)]">
+						<Column
+							picks={data.me.picks}
+							shared={new Set(data.match.shared.map((g) => g.gameId))}
+							side="left"
+						/>
+						<svg
+							className="w-full"
+							style={{ height: ROW * Math.max(data.me.picks.length, data.twin.picks.length, 1) }}
+							viewBox={`0 0 100 ${ROW * Math.max(data.me.picks.length, data.twin.picks.length, 1)}`}
+							preserveAspectRatio="none"
+							aria-hidden
+						>
+							{data.match.shared.map((g) => {
+								const [a, b] = g.ranks as number[];
+								const y1 = (a - 0.5) * ROW;
+								const y2 = (b - 0.5) * ROW;
 								return (
-									<span key={other.id}>
-										{i ? ", " : ""}
-										<b className="text-zinc-200">{other.name}</b> ({t.sharedCount} shared, {t.score}
-										%)
-									</span>
+									<path
+										key={g.gameId}
+										d={`M0 ${y1} C50 ${y1}, 50 ${y2}, 100 ${y2}`}
+										fill="none"
+										stroke="url(#p1p2)"
+										strokeWidth={3}
+										vectorEffect="non-scaling-stroke"
+									/>
 								);
 							})}
-							{myGroup && !myGroup.members.some((m) => m.id === twin.members[1].id) && (
-								<> · Your twin was already taken, so you were paired below.</>
-							)}
-						</p>
-					)}
-				</div>
+						</svg>
+						<Column
+							picks={data.twin.picks}
+							shared={new Set(data.match.shared.map((g) => g.gameId))}
+							side="right"
+						/>
+					</div>
+				</>
+			) : data.state === "too-few" ? (
+				<Nudge>
+					Add at least {MIN_TWIN_PICKS} games to your top 10 to find your twin.
+					{data.saved > 0 && ` You have ${data.saved}.`}
+				</Nudge>
+			) : data.state === "no-match" ? (
+				<Nudge>Nobody shares a game with your list yet. Check back as more lists come in.</Nudge>
 			) : (
-				<div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 text-zinc-300">
-					{signedIn ? <>Save a top 10 to find your twin.</> : <>Sign in to see your twin.</>}{" "}
-					<Link to="/top" className="font-semibold text-blue-300 hover:underline">
-						Go to your top 10 →
-					</Link>
-				</div>
+				<Nudge>Sign in and save your top 10 to find your twin.</Nudge>
 			)}
 
-			<div>
-				<div className="mb-3 flex items-end justify-between">
-					<h2 className="text-lg font-bold">Everyone, paired up</h2>
-					<span className="text-xs text-zinc-500">
-						{voters} lists · {groups.length - polycules} pairs · {polycules} polycules
-					</span>
-				</div>
-				<ol className="space-y-2">
-					{groups.map((group) => (
-						<GroupRow
-							key={group.members.map((m) => m.id).join()}
-							group={group}
-							mine={group === myGroup || group.members.some((m) => m.id === myId)}
-						/>
-					))}
-				</ol>
-			</div>
-
-			{alone.length > 0 && (
-				<div className="rounded-xl border border-dashed border-zinc-700 p-4 text-sm text-zinc-400">
-					<b className="text-zinc-200">Left without a match:</b>{" "}
-					{alone.map((a) => a.name).join(", ")}. Nobody still single shares a game with them.
-				</div>
+			{groups.length > 0 && (
+				<>
+					<h2 className="mt-20 text-2xl font-extrabold tracking-tight">Everyone else</h2>
+					<ol className="mt-4 divide-y divide-zinc-800/80 border-y border-zinc-800/80">
+						{groups.map((g) => {
+							const mine = g.members.some((m) => m.id === myId);
+							return (
+								<li
+									key={g.members.map((m) => m.id).join()}
+									className={`flex items-center gap-4 py-3 ${mine ? "bg-white/[0.03]" : ""}`}
+								>
+									<span className="flex w-16 shrink-0 justify-center">
+										<MiniLadder group={g} sizes={g.sizes} />
+									</span>
+									<div className="min-w-0 flex-1">
+										<p className="truncate font-semibold">
+											{g.members.map((m) => m.name).join(g.members.length > 2 ? ", " : " × ")}
+										</p>
+										<p className="truncate text-sm text-zinc-500">
+											{g.shared.map((s) => s.gameName).join(", ")}
+										</p>
+									</div>
+									<span className="shrink-0 text-right text-sm text-zinc-400 tabular-nums">
+										<b className="text-lg text-zinc-100">{g.sharedCount}</b> shared
+									</span>
+								</li>
+							);
+						})}
+					</ol>
+					{alone.length > 0 && (
+						<p className="mt-6 text-sm text-zinc-500">
+							No match yet: {alone.map((a) => a.name).join(", ")}.
+						</p>
+					)}
+				</>
 			)}
 		</section>
 	);
