@@ -1,10 +1,11 @@
+import { Download } from "lucide-react";
 import { Link, redirect } from "react-router";
 import { requestUserContext } from "~/route-context.server";
-import { getVoters } from "~/server/top.server";
+import { getMyTwins } from "~/server/top.server";
 import { igdbCover } from "~/utils/igdbImage";
 import { pageMeta, SITE_NAME } from "~/utils/seo";
 import type { BallotPick } from "~/utils/topResults";
-import { canMatch, findTwins, MIN_TWIN_PICKS, type Twin } from "~/utils/topTwins";
+import { MIN_TWIN_PICKS, type Twin } from "~/utils/topTwins";
 import type { Route } from "./+types/top.twins";
 
 // Reached from the "My twin" button on /top; not in menus or search.
@@ -29,19 +30,7 @@ export const links: Route.LinksFunction = () => [
 export async function loader({ context }: Route.LoaderArgs) {
 	const user = context.get(requestUserContext);
 	if (!user) throw redirect("/auth/discord?returnTo=/top");
-	const everyone = await getVoters();
-	const me = everyone.find((v) => v.id === user.discordId);
-	if (!me || !canMatch(me)) return { state: "too-few" as const, saved: me?.picks.length ?? 0 };
-	const voters = everyone.filter(canMatch);
-	// Only your own comparisons leave the server; nobody else's pairings.
-	const [twin, ...others] = findTwins(voters, me.id, 11) ?? [];
-	if (!twin) return { state: "no-match" as const };
-	return {
-		state: "matched" as const,
-		me: { name: me.name, picks: me.picks.slice(0, 10), size: Math.min(me.picks.length, 10) },
-		twin: { ...twin, picks: voters.find((v) => v.id === twin.id)!.picks.slice(0, 10) },
-		others,
-	};
+	return getMyTwins(user.discordId);
 }
 
 const P1 = "#ff6b8b";
@@ -208,6 +197,17 @@ export default function TopTwins({ loaderData: data }: Route.ComponentProps) {
 				{twin.sharedCount} {twin.sharedCount === 1 ? "game" : "games"} in common, {twin.score}%
 				match
 			</p>
+			<div className="mt-5 flex justify-center">
+				<a
+					href="/top/twins.png"
+					download="pg-gotm-twin.png"
+					className="inline-flex h-10 items-center gap-2 rounded-lg border border-zinc-600 px-4 text-sm font-medium text-zinc-100 hover:bg-zinc-700/60"
+					style={{ fontFamily: "Inter, system-ui, sans-serif" }}
+				>
+					<Download className="size-4" />
+					Download PNG
+				</a>
+			</div>
 
 			<div className="mt-10 grid grid-cols-[minmax(0,1fr)_36px_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_140px_minmax(0,1fr)]">
 				<Column picks={me.picks} shared={shared} side="left" />

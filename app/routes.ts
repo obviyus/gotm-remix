@@ -52,6 +52,7 @@ export default [
 
 	route("admin/top.csv", "./routes/top-export.ts"),
 	// Share images for /top/:discordId: the link preview and the download.
+	route("top/twins.png", "./routes/top.twins.image.ts"),
 	route("top/:discordId/card.png", "./routes/top.$discordId.image.ts", { id: "top-card" }),
 	route("top/:discordId/top10.png", "./routes/top.$discordId.image.ts", { id: "top-download" }),
 	route("top/:discordId/card.jpg", "./routes/top.$discordId.image.ts", { id: "top-view" }),
