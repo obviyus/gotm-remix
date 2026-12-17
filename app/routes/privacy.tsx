@@ -30,8 +30,7 @@ export default function Privacy() {
 				</p>
 				<p>
 					Admins can export everyone's top 10 with Discord IDs, usernames and roles, to run
-					community polls. Remove a game and it's gone from the site, but not from exports already
-					taken.
+					community polls.
 				</p>
 			</article>
 		</div>
