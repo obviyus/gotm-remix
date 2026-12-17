@@ -5,8 +5,7 @@ import type { Route } from "./+types/privacy";
 export const meta: Route.MetaFunction = () =>
 	pageMeta({
 		title: `Privacy | ${SITE_NAME}`,
-		description:
-			"This site stores your Discord account details and Patient Gamers roles when you sign in.",
+		description: "What we save when you sign in with Discord, and who can see it.",
 		path: "/privacy",
 	});
 
@@ -19,18 +18,20 @@ export default function Privacy() {
 				</header>
 
 				<p>
-					We use your Discord account ID to keep monthly nominations and votes separate by account.
+					Signing in with Discord gives us your Discord ID, username and display name. If you're in
+					the Patient Gamers server, we also save your server nickname, roles and join date. They
+					update each time you sign in.
+				</p>
+				<p>Your ID keeps nominations and votes to one per person.</p>
+				<p>
+					Your top 10 is public to anyone with its link (pg-gotm.com/top/your-id) along with your
+					name. If you save 5 or more games, other players can see you on their "My twin" page, with
+					your name and the games you share with them.
 				</p>
 				<p>
-					We save your Discord username and display name. We also check whether you are in the
-					Patient Gamers server and save your server nickname, roles and join date. These details
-					update each time you sign in. Other players cannot see them.
-				</p>
-				<p>
-					Your top 10 is saved with your Discord ID until you remove the games. Other players cannot
-					see your list. Admins can export everyone's picks and personal ranks for community polls,
-					along with each voter's Discord ID, username and server roles. Later edits do not change
-					earlier exports.
+					Admins can export everyone's top 10 with Discord IDs, usernames and roles, to run
+					community polls. Remove a game and it's gone from the site, but not from exports already
+					taken.
 				</p>
 			</article>
 		</div>
