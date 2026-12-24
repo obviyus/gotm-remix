@@ -1,6 +1,6 @@
 import type { Transaction } from "@libsql/client";
 import type { ChangeEvent, FormEvent } from "react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { useFetcher } from "react-router";
 import GameCard from "~/components/GameCard";
 import PitchesModal from "~/components/PitchesModal";
@@ -795,7 +795,7 @@ export default function Nominate({ loaderData }: Route.ComponentProps) {
 		}
 	};
 
-	useEffect(() => {
+	const settlePendingSave = useEffectEvent(() => {
 		if (!pendingSave || nominate.state !== "idle" || nominate.data === pendingSave.previousData) {
 			return;
 		}
@@ -814,6 +814,10 @@ export default function Nominate({ loaderData }: Route.ComponentProps) {
 			writePitchDraft(monthId, editingNomination.gameId, "");
 			closeEditModal();
 		}
+	});
+
+	useEffect(() => {
+		settlePendingSave();
 	}, [nominate.state, nominate.data, pendingSave]);
 
 	if (!monthId || monthStatus !== "nominating") {

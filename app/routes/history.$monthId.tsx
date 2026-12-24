@@ -100,7 +100,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 
 	const allNominations = shuffle(monthNominations);
 
-	let results: { long: Result[]; short: Result[] } = { long: [], short: [] };
+	const results: { long: Result[]; short: Result[] } = { long: [], short: [] };
 	const timelapseFrames: {
 		long: Awaited<ReturnType<typeof getVotingTimelapse>> | null;
 		short: Awaited<ReturnType<typeof getVotingTimelapse>> | null;

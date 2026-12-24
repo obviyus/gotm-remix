@@ -9,3 +9,4 @@ mysql/
 AGENT_SCRATCHPAD.md
 
 .react-router/
+dist

@@ -31,7 +31,7 @@ export async function getTopResults(): Promise<TopResults> {
 }
 
 /** Every saved list with its owner's server name; cached for a minute. */
-export async function getVoters(): Promise<Voter[]> {
+async function getVoters(): Promise<Voter[]> {
 	const cached = globalCache.get<Voter[]>("top-voters");
 	if (cached) return cached;
 	const { rows } = await db.execute(

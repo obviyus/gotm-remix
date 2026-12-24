@@ -1,4 +1,3 @@
-import React from "react";
 import { redirect } from "react-router";
 import { requireAdmin, requireAuthenticatedUser } from "~/route-context.server";
 import { getCurrentMonth } from "~/server/month.server";
