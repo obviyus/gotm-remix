@@ -32,9 +32,10 @@ bun run dev          # uses a local file database
 ## Build & run
 
 ```bash
-bun run build
-bun run start
-bun run typecheck && bun run lint
+bun run build        # React Router client and server bundles
+bun run compile      # dist/server, the ahead-of-time compiled executable the image runs
+bun run start        # or run the server from source
+bun run check        # types, lint and formatting, all built into Bun
 ```
 
 Docker: `docker compose up` (port 3000). CI publishes `ghcr.io/obviyus/gotm-remix` on push to `master`.

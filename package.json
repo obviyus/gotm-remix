@@ -5,6 +5,7 @@
 	"sideEffects": false,
 	"scripts": {
 		"build": "bunx react-router build",
+		"compile": "bun run scripts/compile-server.ts",
 		"dev": "NODE_ENV=development bun run dev-server.ts",
 		"format": "bun fmt --no-script",
 		"format:check": "bun fmt --no-script --check",

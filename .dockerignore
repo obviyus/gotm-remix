@@ -1,0 +1,9 @@
+.artifacts
+.git
+.openclaw
+.react-router
+.env*
+build
+data
+dist
+node_modules
