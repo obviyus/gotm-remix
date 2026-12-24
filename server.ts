@@ -19,7 +19,7 @@ const hostname = getServerHost(mode);
 console.log(`Server starting on ${hostname ?? "0.0.0.0"}:${port}`);
 startServerRuntime(mode);
 
-Bun.serve({
+const server = Bun.serve({
 	hostname,
 	port,
 	async fetch(request) {
@@ -30,3 +30,12 @@ Bun.serve({
 		return new Response("Server Error", { status: 500 });
 	},
 });
+
+// Runs as PID 1 in the container, where an unhandled SIGTERM is ignored and
+// Docker waits ten seconds before killing the process.
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+	process.once(signal, async () => {
+		await server.stop();
+		process.exit(0);
+	});
+}
